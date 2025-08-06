@@ -1,0 +1,25 @@
+{
+    "preset": "laravel",
+    "rules": {
+        "simplified_null_return": true,
+        "whitespace_after_comma_in_array": {
+            "ensure_single_space": true
+        },
+        "assign_null_coalescing_to_coalesce_equal": true,
+        "binary_operator_spaces": {
+            "default": "single_space"
+        },
+        "blank_line_after_opening_tag": true,
+        "blank_line_after_namespace": true,
+        "combine_consecutive_unsets": true,
+        "combine_consecutive_issets": true,
+        "date_time_immutable": true,
+        "elseif": true,
+        "function_typehint_space": true,
+        "is_null": true,
+        "ternary_to_null_coalescing": true,
+        "native_function_casing": true,
+        "no_useless_else": true,
+        "no_multiline_whitespace_around_double_arrow": true
+    }
+}
