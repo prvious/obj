@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Native\Laravel\Facades\System;
 
 class Credential extends Model
@@ -24,16 +25,21 @@ class Credential extends Model
     protected function accessKeyId(): Attribute
     {
         return Attribute::make(
-            get: fn ($value) => System::canEncrypt() ? System::decrypt($value) : $value,
-            set: fn ($value) => System::canEncrypt() ? System::encrypt($value) : $value,
+            get: fn ($value) => System::canEncrypt() ? System::decrypt($value) : \decrypt($value),
+            set: fn ($value) => System::canEncrypt() ? System::encrypt($value) : \encrypt($value),
         );
     }
 
     protected function secretAccessKey(): Attribute
     {
         return Attribute::make(
-            get: fn ($value) => System::canEncrypt() ? System::decrypt($value) : $value,
-            set: fn ($value) => System::canEncrypt() ? System::encrypt($value) : $value,
+            get: fn ($value) => System::canEncrypt() ? System::decrypt($value) : \decrypt($value),
+            set: fn ($value) => System::canEncrypt() ? System::encrypt($value) : \encrypt($value),
         );
+    }
+
+    public function buckets(): HasMany
+    {
+        return $this->hasMany(Bucket::class);
     }
 }
