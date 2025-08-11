@@ -21,7 +21,7 @@
 -   **Frontend**: Shadcn, Tailwind CSS ONLY (no custom CSS), functional components with hooks for React
 -   **Naming**: Actions=PascalCase (`DeleteFile`), Routes=kebab-case (`/bucket-contents`)
 -   **Testing**: Pest syntax preferred, all Actions must have tests in `tests/Unit/Actions/`
--   **Migrations**: No down() method. if there's a migration that already has a down() method, remove it
+-   **Migrations**: No down() method - remove down() methods from ALL migrations (new and existing)
 
 ## React/Frontend Rules
 
