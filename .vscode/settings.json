@@ -62,5 +62,13 @@
         "**/vendor/{[^l],?[^a]}*": true, // Hide everything in /vendor, except the "laravel"
         ".phpunit.result.cache": true
     },
-    "search.useIgnoreFiles": true
+    "search.useIgnoreFiles": true,
+    "editor.quickSuggestions": {
+        "strings": "on"
+    },
+    "tailwindCSS.includeLanguages": {
+        "plaintext": "html"
+    },
+    "tailwindCSS.classFunctions": ["clsx", "cn"],
+    "tailwindCSS.experimental.configFile": "resources/css/app.css"
 }
