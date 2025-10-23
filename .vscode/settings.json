@@ -8,6 +8,7 @@
     },
     "laravel-pint.enable": true,
     "[php]": {
+        // "editor.defaultFormatter": "bmewburn.vscode-intelephense-client"
         "editor.defaultFormatter": "open-southeners.laravel-pint"
     },
     "[yaml]": {
@@ -19,7 +20,9 @@
         "editor.autoIndent": "advanced",
         "diffEditor.ignoreTrimWhitespace": false
     },
-    "prettier.documentSelectors": ["**/*.blade.php"],
+    "prettier.documentSelectors": [
+        "**/*.blade.php"
+    ],
     "editor.codeActionsOnSave": {
         "source.fixAll.eslint": "never"
     },
@@ -63,12 +66,31 @@
         ".phpunit.result.cache": true
     },
     "search.useIgnoreFiles": true,
-    "editor.quickSuggestions": {
-        "strings": "on"
-    },
-    "tailwindCSS.includeLanguages": {
-        "plaintext": "html"
-    },
-    "tailwindCSS.classFunctions": ["clsx", "cn"],
-    "tailwindCSS.experimental.configFile": "resources/css/app.css"
+    "tailwindCSS.experimental.classRegex": [
+        [
+            "@?class\\(([^)]*)\\)",
+            "['|\"]([^'\"]*)['|\"]"
+        ],
+        [
+            "@?tw\\(([^)]*)\\)",
+            "['|\"]([^'\"]*)['|\"]"
+        ],
+        [
+            "@?twMerge\\(([^)]*)\\)",
+            "['|\"]([^'\"]*)['|\"]"
+        ],
+        [
+            ".*-class=['\"]([^'\"]*)"
+        ],
+        "(?:\"|')class(?:\"|')[\\s]*=>[\\s]*(?:\"|')([^\"']*)"
+    ],
+    "tailwindCSS.classAttributes": [
+        "class",
+        "className",
+        "ngClass",
+        "class:list",
+        "tw",
+        ".*-class",
+        "twMerge"
+    ]
 }

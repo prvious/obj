@@ -1,12 +1,8 @@
 <?php
 
+use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 
-Artisan::command('t', function () {
-
-    $endpoints = require __DIR__.'/../vendor/aws/aws-sdk-php/src/data/endpoints.json.php';
-
-    $regions = array_keys($endpoints['partitions'][0]['regions']);
-
-    dd($regions);
-});
+Artisan::command('inspire', function () {
+    $this->comment(Inspiring::quote());
+})->purpose('Display an inspiring quote');

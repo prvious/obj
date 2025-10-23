@@ -1,14 +1,10 @@
 <?php
 
-use App\Http\Controllers\CredentialController;
-use App\Http\Middleware\CheckActiveAccount;
+use App\Http\Middleware\CheckForActiveAccount;
+use App\Livewire\Credentials;
+use App\Livewire\Home;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
-Route::middleware(CheckActiveAccount::class)->group(function () {
-    Route::get('/', function () {
-        return Inertia::render('home');
-    });
-});
+Route::get('/', Home::class)->middleware(CheckForActiveAccount::class)->name('home');
 
-Route::resource('credentials', CredentialController::class);
+Route::get('/credentials', Credentials::class)->name('credentials');

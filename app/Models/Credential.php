@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Native\Laravel\Facades\System;
+use Native\Desktop\Facades\System;
 
 class Credential extends Model
 {
@@ -25,17 +25,26 @@ class Credential extends Model
     protected function accessKeyId(): Attribute
     {
         return Attribute::make(
-            get: fn ($value) => System::canEncrypt() ? System::decrypt($value) : \decrypt($value),
-            set: fn ($value) => System::canEncrypt() ? System::encrypt($value) : \encrypt($value),
+            get: fn($value) => $this->canUseSystemEncryption() ? System::decrypt($value) : \decrypt($value),
+            set: fn($value) => $this->canUseSystemEncryption() ? System::encrypt($value) : \encrypt($value),
         );
     }
 
     protected function secretAccessKey(): Attribute
     {
         return Attribute::make(
-            get: fn ($value) => System::canEncrypt() ? System::decrypt($value) : \decrypt($value),
-            set: fn ($value) => System::canEncrypt() ? System::encrypt($value) : \encrypt($value),
+            get: fn($value) => $this->canUseSystemEncryption() ? System::decrypt($value) : \decrypt($value),
+            set: fn($value) => $this->canUseSystemEncryption() ? System::encrypt($value) : \encrypt($value),
         );
+    }
+
+    private function canUseSystemEncryption(): bool
+    {
+        try {
+            return System::canEncrypt() === true;
+        } catch (\Exception $e) {
+            return false;
+        }
     }
 
     public function buckets(): HasMany

@@ -1,0 +1,25 @@
+{
+    "semi": false,
+    "tabWidth": 4,
+    "useTabs": true,
+    "printWidth": 160,
+    "singleQuote": true,
+    "trailingComma": "es5",
+    "bracketSameLine": true,
+    "singleAttributePerLine": false,
+    "tailwindPreserveWhitespace": true,
+    "htmlWhitespaceSensitivity": "ignore",
+    "plugins": ["prettier-plugin-blade", "prettier-plugin-tailwindcss"],
+    "overrides": [
+        {
+            "files": ["*.blade.php"],
+            "options": {
+                "parser": "blade",
+                "useTabs": false,
+                "printWidth": 160,
+                "singleAttributePerLine": true,
+                "htmlWhitespaceSensitivity": "css"
+            }
+        }
+    ]
+}
