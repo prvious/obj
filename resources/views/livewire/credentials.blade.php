@@ -9,7 +9,7 @@
                 @forelse ($this->credentials as $credential)
                     <div
                         class="p-3 border rounded-md cursor-pointer hover:bg-accent hover:border-accent-foreground/20 transition-colors"
-                        wire:click="selectCredential('{{ $credential->id }}')"
+                        wire:click="select('{{ $credential->id }}')"
                         >
                             <div class="flex items-center justify-between">
                                 <h3 class="font-medium text-sm">

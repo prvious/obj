@@ -8,19 +8,19 @@ use Livewire\Form;
 
 class CreateCredential extends Form
 {
-    #[Validate('required|string|min:10|max:5')]
+    #[Validate('required|string|max:125')]
     public string $name;
 
-    #[Validate('required|string|max:255')]
+    #[Validate('required|string|max:125')]
     public string $access_key_id;
 
-    #[Validate('required|string|max:255')]
+    #[Validate('required|string|max:125')]
     public string $secret_access_key;
 
-    #[Validate('required|string|max:255')]
-    public string $region;
+    #[Validate('required|string|max:125')]
+    public string $region = 'us-east-1';
 
-    #[Validate('nullable|string|max:255')]
+    #[Validate('nullable|string|max:26')]
     public string $default_bucket;
 
     public function save()
