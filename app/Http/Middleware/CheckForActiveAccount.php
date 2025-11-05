@@ -16,7 +16,9 @@ class CheckForActiveAccount
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (!Settings::get('active-account', null)) return redirect()->route('credentials');
+        if (! Settings::get('active-account', null)) {
+            return redirect()->route('credentials');
+        }
 
         return $next($request);
     }

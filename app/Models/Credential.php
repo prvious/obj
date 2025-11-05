@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Native\Desktop\Facades\System;
 
 class Credential extends Model
@@ -22,33 +21,46 @@ class Credential extends Model
         'default_bucket',
     ];
 
-    protected function accessKeyId(): Attribute
+    protected function initials(): Attribute
     {
         return Attribute::make(
-            get: fn($value) => $this->canUseSystemEncryption() ? System::decrypt($value) : \decrypt($value),
-            set: fn($value) => $this->canUseSystemEncryption() ? System::encrypt($value) : \encrypt($value),
+            get: fn () => strtoupper(substr($this->name, 0, 2)),
         );
     }
 
-    protected function secretAccessKey(): Attribute
+    // public function accessKeyId(): Attribute
+    // {
+    //     return Attribute::make(
+    //         get: fn () => System::decrypt($this->attributes['access_key_id']),
+    //     );
+    // }
+
+    // public function secretAccessKey(): Attribute
+    // {
+    //     return Attribute::make(
+    //         get: fn () => System::decrypt($this->attributes['secret_access_key']),
+    //     );
+    // }
+
+    protected function endpoint(): Attribute
     {
         return Attribute::make(
-            get: fn($value) => $this->canUseSystemEncryption() ? System::decrypt($value) : \decrypt($value),
-            set: fn($value) => $this->canUseSystemEncryption() ? System::encrypt($value) : \encrypt($value),
+            get: fn () => "https://s3.{$this->region}.amazonaws.com",
         );
     }
 
-    private function canUseSystemEncryption(): bool
+    protected function config(): Attribute
     {
-        try {
-            return System::canEncrypt() === true;
-        } catch (\Exception $e) {
-            return false;
-        }
-    }
-
-    public function buckets(): HasMany
-    {
-        return $this->hasMany(Bucket::class);
+        return Attribute::make(
+            get: fn () => [
+                'version' => 'latest',
+                // 'region' => $this->region,
+                'credentials' => [
+                    'key' => $this->access_key_id,
+                    'secret' => $this->secret_access_key,
+                ],
+                'endpoint' => 'https://s3.amazonaws.com',
+            ]
+        );
     }
 }

@@ -9,23 +9,23 @@ use Livewire\Form;
 class CreateCredential extends Form
 {
     #[Validate('required|string|max:125')]
-    public string $name;
+    public string $name = 'Default Account';
 
     #[Validate('required|string|max:125')]
-    public string $access_key_id;
+    public string $access_key_id ;
 
     #[Validate('required|string|max:125')]
     public string $secret_access_key;
 
-    #[Validate('required|string|max:125')]
+    #[Validate('required|string')]
     public string $region = 'us-east-1';
 
-    #[Validate('nullable|string|max:26')]
+    #[Validate('required|string|min:3|max:63')]
     public string $default_bucket;
 
-    public function save()
+    public function save(): Credential
     {
-        Credential::query()
+        return Credential::query()
             ->create([
                 'name' => $this->name,
                 'access_key_id' => $this->access_key_id,

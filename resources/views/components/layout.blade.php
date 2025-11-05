@@ -14,18 +14,15 @@
         <!-- Fonts -->
         <link
             rel="preconnect"
-            href="https://fonts.googleapis.com" />
+            href="https://fonts.bunny.net" />
+
         <link
-            rel="preconnect"
-            href="https://fonts.gstatic.com"
-            crossorigin />
-        <link
-            href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&display=swap"
+            href="https://fonts.bunny.net/css?family=jetbrains-mono:400,500,600"
             rel="stylesheet" />
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="bg-background text-foreground h-dvh antialiased">
+    <body class="bg-background text-foreground font-jetbrains h-dvh max-h-dvh antialiased">
         {{ $slot }}
 
         <x-mog::overlay />

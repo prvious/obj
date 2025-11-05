@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('credentials', function (Blueprint $table) {
-            $table->unique('name');
+            $table->string('region')->default('us-east-1')->after('secret_access_key');
         });
     }
 };

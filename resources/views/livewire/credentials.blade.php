@@ -15,9 +15,10 @@
                                 <h3 class="font-medium text-sm">
                                     {{ $credential->name }}
                                 </h3>
-                                <p class="text-xs text-muted-foreground">
-                                    {{ $credential->region }}
-                                </p>
+
+                                <x-mog::button size="icon" variant="destructive" wire:click.stop="delete('{{ $credential->id }}')">
+                                    @svg('lucide-trash')
+                                </x-mog::button>
                             </div>
                             <p class="text-xs text-muted-foreground">
                                 Bucket:
@@ -44,11 +45,13 @@
             </div>
         </div>
 
-        {{-- Add Button --}}
         <div class="px-3 pb-3 *:w-full">
             <x-mog::dialog side="right">
                 <x-slot:trigger class="w-full">
-                    <x-mog::button class='w-full'>Add Credential</x-mog::button>
+                    <x-mog::button class='w-full'>
+                        <span>@svg('lucide-plus')</span>
+                        <span>Add Credential</span>
+                    </x-mog::button>
                 </x-slot>
 
                 <x-slot:header class="gap-4 mt-2">

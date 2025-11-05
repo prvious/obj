@@ -13,10 +13,9 @@ return new class extends Migration
     {
         Schema::create('credentials', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->string('name');
+            $table->string('name')->unique();
             $table->text('access_key_id');
             $table->text('secret_access_key');
-            $table->string('region')->default('us-east-1');
             $table->string('default_bucket')->nullable();
             $table->timestamps();
         });
