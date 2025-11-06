@@ -20,9 +20,6 @@ importers:
       laravel-vite-plugin:
         specifier: ^2.0.1
         version: 2.0.1(vite@7.1.12(jiti@2.6.1)(lightningcss@1.30.2))
-      tailwind-scrollbar-utilities:
-        specifier: ^0.3.0
-        version: 0.3.0
       tailwindcss:
         specifier: ^4.1.16
         version: 4.1.16
@@ -750,9 +747,6 @@ packages:
     resolution: {integrity: sha512-MpUEN2OodtUzxvKQl72cUF7RQ5EiHsGvSsVG0ia9c5RbWGL2CI4C7EpPS8UTBIplnlzZiNuV56w+FuNxy3ty2Q==}
     engines: {node: '>=10'}
 
-  tailwind-scrollbar-utilities@0.3.0:
-    resolution: {integrity: sha512-987+Hufa5UqD/eftIIWgNlUxUiHsvnhML0ZTbztYuG7knUdYtWUxMWhRxrbMYa55tuhaEYxjWpN4ipWOaaKEhw==}
-
   tailwindcss@4.1.16:
     resolution: {integrity: sha512-pONL5awpaQX4LN5eiv7moSiSPd/DLDzKVRJz8Q9PgzmAdd1R4307GQS2ZpfiN7ZmekdQrfhZZiSE5jkLR4WNaA==}
 
@@ -1333,8 +1327,6 @@ snapshots:
   supports-color@8.1.1:
     dependencies:
       has-flag: 4.0.0
-
-  tailwind-scrollbar-utilities@0.3.0: {}
 
   tailwindcss@4.1.16: {}
 

@@ -16,9 +16,9 @@ class Bucket
         $config = $this->credential->config;
 
         // If a specific region is provided, override the config region
-        if ($this->region) {
-            $config['region'] = $this->region;
-        }
+        // if ($this->region) {
+        //     $config['region'] = $this->region;
+        // }
 
         $this->s3Client = new S3Client($config);
     }

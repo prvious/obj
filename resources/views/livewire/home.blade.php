@@ -1,15 +1,17 @@
-<div
-    x-data="{ open: false }"
-    class="bg-sidebar flex h-full w-full justify-center p-3">
-    <livewire:sidebar />
-
-    <main class="bg-background border-border basis-full rounded-3xl border"></main>
-
-    <aside
-        x-cloak
-        class="animate-in bg-background shrink-0 transition-[width] duration-200 ease-in-out"
-        x-bind:class="{
-            'w-80 rounded-3xl border border-border ml-2': open,
-            'w-0': ! open,
-        }"></aside>
+<div class="h-full p-6">
+    @if ($this->activeBucket)
+        <div class="h-full">
+            <livewire:object-explorer />
+        </div>
+    @else
+        <div class="flex h-full items-center justify-center">
+            <div class="text-center">
+                <div class="bg-muted mb-4 rounded-full p-4">
+                    @svg('lucide-folder', 'text-muted-foreground h-8 w-8')
+                </div>
+                <h2 class="mb-2 text-xl font-semibold">Select a Bucket</h2>
+                <p class="text-muted-foreground">Choose a bucket from the sidebar to explore its contents.</p>
+            </div>
+        </div>
+    @endif
 </div>

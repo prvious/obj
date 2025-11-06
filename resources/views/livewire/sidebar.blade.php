@@ -7,11 +7,13 @@
 
     @if ($this->activeCredential)
         <div class="mb-3 px-4">
-            <x-mog::select
-                wire:model.live="activeRegion"
-                wire:change="switchRegion($event.target.value)">
+            <x-mog::select wire:change="switchRegion($event.target.value)">
                 @foreach ($this->regions as $region)
-                    <option value="{{ $region }}">{{ $region }}</option>
+                    <option
+                        wire:key="region-{{ $region }}"
+                        value="{{ $region }}">
+                        {{ $region }}
+                    </option>
                 @endforeach
             </x-mog::select>
         </div>
@@ -77,6 +79,7 @@
                                 {{ when($this->activeCredential && $credential->id === $this->activeCredential->id, 'data-active') }}
                                 role="button"
                                 wire:click="switchAccount('{{ $credential->id }}')"
+                                wire:key="credential-{{ $credential->id }}"
                                 class="hover:bg-accent data-active:bg-accent flex cursor-pointer items-center gap-3 rounded-md p-1">
                                 <x-mog::avatar>
                                     <x-slot:initials class="text-sm">

@@ -91,7 +91,7 @@
                         <div class="grid gap-3">
                             <x-mog::select wire:model="form.region">
                                 @foreach ($this->regions as $region)
-                                    <option value="{{ $region }}">{{ $region }}</option>
+                                    <option wire:key="region-{{ $region }}" value="{{ $region }}">{{ $region }}</option>
                                 @endforeach
                             </x-mog::select>
 

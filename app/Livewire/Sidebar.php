@@ -39,7 +39,7 @@ class Sidebar extends Component
     #[Computed]
     public function regions()
     {
-        return (new Region)->all();
+        return app(Region::class)->all();
     }
 
     public function switchAccount(Credential $credential): void

@@ -13,7 +13,7 @@ use Native\Desktop\Facades\Settings;
 #[Lazy]
 class Buckets extends Component
 {
-    #[Computed]
+    #[Computed()]
     public function buckets()
     {
         $activeCredential = Settings::get('active-account');
@@ -40,6 +40,7 @@ class Buckets extends Component
     }
 
     #[On('region-switched')]
+    #[On('account-switched')]
     public function refreshBuckets(): void
     {
         unset($this->buckets);
