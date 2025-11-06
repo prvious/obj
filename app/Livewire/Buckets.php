@@ -33,10 +33,23 @@ class Buckets extends Component
         return Bucket::forCredential($credential, $activeRegion)->all();
     }
 
+    #[Computed]
+    public function activeBucket()
+    {
+        return Settings::get('active-bucket');
+    }
+
     #[On('region-switched')]
     public function refreshBuckets(): void
     {
         unset($this->buckets);
+    }
+
+    public function selectBucket(string $bucketName): void
+    {
+        Settings::set('active-bucket', $bucketName);
+
+        $this->dispatch('bucket-selected', bucketName: $bucketName);
     }
 
     public function placeholder()
