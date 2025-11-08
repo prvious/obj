@@ -30,7 +30,13 @@ class Buckets extends Component
 
         $activeRegion = Settings::get('active-region', 'us-east-1');
 
-        return Bucket::forCredential($credential, $activeRegion)->all();
+        $buckets = Bucket::forCredential($credential, $activeRegion)->all();
+
+        if ($this->activeBucket) {
+            $buckets = $buckets->sortByDesc(fn ($bucket) => $bucket['name'] === $this->activeBucket);
+        }
+
+        return $buckets;
     }
 
     #[Computed]

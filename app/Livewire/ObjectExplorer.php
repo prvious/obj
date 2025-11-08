@@ -17,63 +17,12 @@ class ObjectExplorer extends Component
         "bucket-selected" => '$refresh',
     ];
 
-    public string $currentPrefix = '';
-
-    public array $breadcrumbs = [];
+    public private(set) string $prefix;
 
     #[Computed()]
     public function activeBucket(): ?string
     {
         return Settings::get('active-bucket');
-    }
-
-    public function mount(): void
-    {
-        $this->updateBreadcrumbs();
-    }
-
-    public function navigateToFolder(string $prefix): void
-    {
-        $this->currentPrefix = $prefix;
-        $this->updateBreadcrumbs();
-        $this->resetPage();
-    }
-
-    public function navigateUp(): void
-    {
-        if ($this->currentPrefix) {
-            // Remove the last folder from the prefix
-            $segments = explode('/', trim($this->currentPrefix, '/'));
-            array_pop($segments);
-            $this->currentPrefix = ! empty($segments) ? implode('/', $segments).'/' : '';
-            $this->updateBreadcrumbs();
-            $this->resetPage();
-        }
-    }
-
-    public function goToRoot(): void
-    {
-        $this->currentPrefix = '';
-        $this->updateBreadcrumbs();
-        $this->resetPage();
-    }
-
-    protected function updateBreadcrumbs(): void
-    {
-        $this->breadcrumbs = [];
-
-        if ($this->currentPrefix) {
-            $segments = explode('/', trim($this->currentPrefix, '/'));
-            $path = '';
-
-            foreach ($segments as $segment) {
-                $path .= $segment.'/';
-                $this->breadcrumbs[] = [
-                    'name' => $segment,
-                    'prefix' => $path,
-                ];
-            }
-        }
     }
 
     #[Computed]
@@ -91,7 +40,7 @@ class ObjectExplorer extends Component
             return collect();
         }
 
-        return S3Object::forBucket($credential, $this->activeBucket, $this->currentPrefix)->simplePaginate(15);
+        return S3Object::forBucket($credential, $this->activeBucket)->simplePaginate(15);
     }
 
     protected function getFileIcon(string $fileName, bool $isFolder): string

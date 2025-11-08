@@ -5,6 +5,7 @@
     ],
     "editors": [
         "claude_code",
+        "opencode",
         "vscode"
     ],
     "guidelines": []

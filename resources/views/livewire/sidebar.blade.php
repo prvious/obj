@@ -11,7 +11,8 @@
                 @foreach ($this->regions as $region)
                     <option
                         wire:key="region-{{ $region }}"
-                        value="{{ $region }}">
+                        value="{{ $region }}"
+                        @selected($this->activeRegion === $region)>
                         {{ $region }}
                     </option>
                 @endforeach

@@ -10,11 +10,11 @@
                 {{ when($this->activeBucket === $bucket['name'], 'data-active') }}>
                 <button
                     wire:click="selectBucket('{{ $bucket['name'] }}')"
-                    class="flex w-full cursor-pointer items-center justify-between px-2 py-1">
-                    <p class="text-start text-xs font-medium">{{ $bucket['name'] }}</p>
+                    class="flex w-full cursor-pointer items-center justify-between px-2 py-px">
+                    <p class="text-2xs text-start font-medium">{{ $bucket['name'] }}</p>
 
                     @if ($this->activeBucket === $bucket['name'])
-                        @svg('lucide-check', 'size-4')
+                        @svg('lucide-check', 'size-3')
                     @endif
                 </button>
             </li>
