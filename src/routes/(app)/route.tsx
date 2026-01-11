@@ -19,14 +19,13 @@ function AppLayout() {
         >
             <AppSidebar />
             <SidebarInset>
-                <main className=''>
-                    <header className=''>
-                        <SidebarTrigger className='-ml-1' />
-                        <Separator orientation='vertical' className='' />
-                        <h1 className=''>Obj - S3 Storage Manager</h1>
-                    </header>
-                    <Outlet />
-                </main>
+                <header className=''>
+                    <SidebarTrigger className='' />
+                    <Separator orientation='vertical' className='' />
+                    <h1 className=''>Obj - S3 Storage Manager</h1>
+                </header>
+
+                <Outlet />
             </SidebarInset>
         </SidebarProvider>
     );

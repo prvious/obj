@@ -6,7 +6,7 @@
 /**
  * Supported S3-compatible storage providers
  */
-export type S3Provider = 'AWS_S3' | 'MINIO' | 'WASABI' | 'DIGITALOCEAN_SPACES' | 'BACKBLAZE' | 'CUSTOM';
+export type S3Provider = 'AWS_S3' | 'MINIO' | 'WASABI' | 'DIGITALOCEAN_SPACES' | 'BACKBLAZE' | 'CLOUDFLARE_R2' | 'CUSTOM';
 
 /**
  * S3 connection credentials
@@ -111,6 +111,13 @@ export const PROVIDER_CONFIGS: Record<S3Provider, ProviderInfo> = {
         label: 'Backblaze B2',
         defaultEndpoint: '',
         defaultRegion: 'us-west-002',
+        requiresPathStyle: false,
+    },
+    CLOUDFLARE_R2: {
+        value: 'CLOUDFLARE_R2',
+        label: 'Cloudflare R2',
+        defaultEndpoint: '',
+        defaultRegion: 'auto',
         requiresPathStyle: false,
     },
     CUSTOM: {

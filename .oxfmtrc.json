@@ -7,7 +7,6 @@
         "functions": ["clsx", "cn", "cva", "tw"],
         "stylesheet": "./src/index.css"
     },
-    "experimentalSortImports": {},
     "useTabs": false,
     "tabWidth": 4,
     "experimentalSortPackageJson": true,

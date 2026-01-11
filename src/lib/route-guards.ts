@@ -7,47 +7,25 @@
 
 import type { S3ConnectionSanitized } from '@/types/connection';
 
+// In-memory cache of connections loaded from storage
+// This will be populated by the app on startup
+let connectionsCache: S3ConnectionSanitized[] = [];
+
 /**
- * Sample connections for demonstration
- * In production, these would be loaded from storage
+ * Set the connections cache
+ * Called when connections are loaded from storage
  */
-const SAMPLE_CONNECTIONS: S3ConnectionSanitized[] = [
-    {
-        id: 'conn-1',
-        name: 'Production AWS',
-        endpoint: 'https://s3.amazonaws.com',
-        region: 'us-east-1',
-        accessKey: 'AKIAIOSFODNN7EXAMPLE',
-        provider: 'AWS_S3',
-        pathStyle: false,
-    },
-    {
-        id: 'conn-2',
-        name: 'Local MinIO',
-        endpoint: 'http://localhost:9000',
-        region: 'us-east-1',
-        accessKey: 'minioadmin',
-        provider: 'MINIO',
-        pathStyle: true,
-    },
-    {
-        id: 'conn-3',
-        name: 'Wasabi Storage',
-        endpoint: 'https://s3.wasabisys.com',
-        region: 'us-east-1',
-        accessKey: 'WASABI_ACCESS_KEY',
-        provider: 'WASABI',
-        pathStyle: false,
-    },
-];
+export function setConnectionsCache(connections: S3ConnectionSanitized[]): void {
+    connectionsCache = connections;
+}
 
 /**
  * Get all available connections
  *
- * @returns Array of sanitized connections
+ * @returns Array of sanitized connections from cache
  */
 export function getConnections(): S3ConnectionSanitized[] {
-    return SAMPLE_CONNECTIONS;
+    return connectionsCache;
 }
 
 /**

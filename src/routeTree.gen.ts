@@ -10,20 +10,28 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as appRouteRouteImport } from './routes/(app)/route'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as credentialManagerIndexRouteImport } from './routes/(credential-manager)/index'
+import { Route as credentialManagerConnectionsNewRouteImport } from './routes/(credential-manager)/connections/new'
 import { Route as appConnectionIdBucketsRouteRouteImport } from './routes/(app)/$connectionId/buckets/route'
 import { Route as appConnectionIdBucketsIndexRouteImport } from './routes/(app)/$connectionId/buckets/index'
+import { Route as credentialManagerConnectionsConnectionIdEditRouteImport } from './routes/(credential-manager)/connections/$connectionId/edit'
 import { Route as appConnectionIdBucketsBucketNameRouteImport } from './routes/(app)/$connectionId/buckets/$bucketName'
 
 const appRouteRoute = appRouteRouteImport.update({
   id: '/(app)',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
+const credentialManagerIndexRoute = credentialManagerIndexRouteImport.update({
+  id: '/(credential-manager)/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const credentialManagerConnectionsNewRoute =
+  credentialManagerConnectionsNewRouteImport.update({
+    id: '/(credential-manager)/connections/new',
+    path: '/connections/new',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const appConnectionIdBucketsRouteRoute =
   appConnectionIdBucketsRouteRouteImport.update({
     id: '/$connectionId/buckets',
@@ -36,6 +44,12 @@ const appConnectionIdBucketsIndexRoute =
     path: '/',
     getParentRoute: () => appConnectionIdBucketsRouteRoute,
   } as any)
+const credentialManagerConnectionsConnectionIdEditRoute =
+  credentialManagerConnectionsConnectionIdEditRouteImport.update({
+    id: '/(credential-manager)/connections/$connectionId/edit',
+    path: '/connections/$connectionId/edit',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const appConnectionIdBucketsBucketNameRoute =
   appConnectionIdBucketsBucketNameRouteImport.update({
     id: '/$bucketName',
@@ -44,22 +58,28 @@ const appConnectionIdBucketsBucketNameRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof credentialManagerIndexRoute
   '/$connectionId/buckets': typeof appConnectionIdBucketsRouteRouteWithChildren
+  '/connections/new': typeof credentialManagerConnectionsNewRoute
   '/$connectionId/buckets/$bucketName': typeof appConnectionIdBucketsBucketNameRoute
+  '/connections/$connectionId/edit': typeof credentialManagerConnectionsConnectionIdEditRoute
   '/$connectionId/buckets/': typeof appConnectionIdBucketsIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+  '/': typeof credentialManagerIndexRoute
+  '/connections/new': typeof credentialManagerConnectionsNewRoute
   '/$connectionId/buckets/$bucketName': typeof appConnectionIdBucketsBucketNameRoute
+  '/connections/$connectionId/edit': typeof credentialManagerConnectionsConnectionIdEditRoute
   '/$connectionId/buckets': typeof appConnectionIdBucketsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
   '/(app)': typeof appRouteRouteWithChildren
+  '/(credential-manager)/': typeof credentialManagerIndexRoute
   '/(app)/$connectionId/buckets': typeof appConnectionIdBucketsRouteRouteWithChildren
+  '/(credential-manager)/connections/new': typeof credentialManagerConnectionsNewRoute
   '/(app)/$connectionId/buckets/$bucketName': typeof appConnectionIdBucketsBucketNameRoute
+  '/(credential-manager)/connections/$connectionId/edit': typeof credentialManagerConnectionsConnectionIdEditRoute
   '/(app)/$connectionId/buckets/': typeof appConnectionIdBucketsIndexRoute
 }
 export interface FileRouteTypes {
@@ -67,22 +87,33 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$connectionId/buckets'
+    | '/connections/new'
     | '/$connectionId/buckets/$bucketName'
+    | '/connections/$connectionId/edit'
     | '/$connectionId/buckets/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/$connectionId/buckets/$bucketName' | '/$connectionId/buckets'
+  to:
+    | '/'
+    | '/connections/new'
+    | '/$connectionId/buckets/$bucketName'
+    | '/connections/$connectionId/edit'
+    | '/$connectionId/buckets'
   id:
     | '__root__'
-    | '/'
     | '/(app)'
+    | '/(credential-manager)/'
     | '/(app)/$connectionId/buckets'
+    | '/(credential-manager)/connections/new'
     | '/(app)/$connectionId/buckets/$bucketName'
+    | '/(credential-manager)/connections/$connectionId/edit'
     | '/(app)/$connectionId/buckets/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
   appRouteRoute: typeof appRouteRouteWithChildren
+  credentialManagerIndexRoute: typeof credentialManagerIndexRoute
+  credentialManagerConnectionsNewRoute: typeof credentialManagerConnectionsNewRoute
+  credentialManagerConnectionsConnectionIdEditRoute: typeof credentialManagerConnectionsConnectionIdEditRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -94,11 +125,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
+    '/(credential-manager)/': {
+      id: '/(credential-manager)/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof credentialManagerIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(credential-manager)/connections/new': {
+      id: '/(credential-manager)/connections/new'
+      path: '/connections/new'
+      fullPath: '/connections/new'
+      preLoaderRoute: typeof credentialManagerConnectionsNewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(app)/$connectionId/buckets': {
@@ -114,6 +152,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/$connectionId/buckets/'
       preLoaderRoute: typeof appConnectionIdBucketsIndexRouteImport
       parentRoute: typeof appConnectionIdBucketsRouteRoute
+    }
+    '/(credential-manager)/connections/$connectionId/edit': {
+      id: '/(credential-manager)/connections/$connectionId/edit'
+      path: '/connections/$connectionId/edit'
+      fullPath: '/connections/$connectionId/edit'
+      preLoaderRoute: typeof credentialManagerConnectionsConnectionIdEditRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/(app)/$connectionId/buckets/$bucketName': {
       id: '/(app)/$connectionId/buckets/$bucketName'
@@ -156,8 +201,11 @@ const appRouteRouteWithChildren = appRouteRoute._addFileChildren(
 )
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
   appRouteRoute: appRouteRouteWithChildren,
+  credentialManagerIndexRoute: credentialManagerIndexRoute,
+  credentialManagerConnectionsNewRoute: credentialManagerConnectionsNewRoute,
+  credentialManagerConnectionsConnectionIdEditRoute:
+    credentialManagerConnectionsConnectionIdEditRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

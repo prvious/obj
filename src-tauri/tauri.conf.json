@@ -14,10 +14,8 @@
             {
                 "title": "obj",
                 "label": "main",
-                "minWidth": 800,
-                "minHeight": 600,
-                "width": 1280,
-                "height": 720,
+                "minWidth": 1280,
+                "minHeight": 900,
                 "resizable": true
             }
         ],

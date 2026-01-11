@@ -13,6 +13,8 @@ pub enum S3Provider {
     DigitalOceanSpaces,
     #[serde(rename = "BACKBLAZE")]
     Backblaze,
+    #[serde(rename = "CLOUDFLARE_R2")]
+    CloudflareR2,
     #[serde(rename = "CUSTOM")]
     Custom,
 }

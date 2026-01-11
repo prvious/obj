@@ -31,6 +31,7 @@ pub mod provider_defaults {
             S3Provider::Wasabi => "https://s3.wasabisys.com",
             S3Provider::DigitalOceanSpaces => "", // Requires region-specific endpoint
             S3Provider::Backblaze => "",          // Requires account-specific endpoint
+            S3Provider::CloudflareR2 => "",       // Requires account-specific endpoint
             S3Provider::Custom => "",             // User must provide endpoint
         }
     }
@@ -43,6 +44,7 @@ pub mod provider_defaults {
             S3Provider::Wasabi => "us-east-1",
             S3Provider::DigitalOceanSpaces => "nyc3",
             S3Provider::Backblaze => "us-west-000",
+            S3Provider::CloudflareR2 => "auto",
             S3Provider::Custom => "us-east-1",
         }
     }
@@ -54,6 +56,7 @@ pub mod provider_defaults {
             S3Provider::MinIO
                 | S3Provider::DigitalOceanSpaces
                 | S3Provider::Backblaze
+                | S3Provider::CloudflareR2
                 | S3Provider::Custom
         )
     }
@@ -66,6 +69,7 @@ pub mod provider_defaults {
             S3Provider::Wasabi => "Wasabi Hot Cloud Storage",
             S3Provider::DigitalOceanSpaces => "DigitalOcean Spaces",
             S3Provider::Backblaze => "Backblaze B2",
+            S3Provider::CloudflareR2 => "Cloudflare R2",
             S3Provider::Custom => "Custom S3-compatible",
         }
     }

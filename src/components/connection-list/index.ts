@@ -1,3 +1,3 @@
-export { ConnectionList } from './ConnectionList';
-export { ConnectionItem } from './ConnectionItem';
-export type { ConnectionAction } from './ConnectionItem';
+export { ConnectionList } from './connection-list';
+export { ConnectionItem } from './connection-item';
+export type { ConnectionAction } from './connection-item';

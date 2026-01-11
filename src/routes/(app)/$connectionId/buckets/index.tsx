@@ -1,20 +1,13 @@
 import { createFileRoute, useNavigate, redirect } from '@tanstack/react-router';
-import { invoke } from '@tauri-apps/api/core';
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
 import type { S3Bucket, BucketAction, CreateBucketInput } from '@/types';
 
 import { BucketList } from '@/components/bucket-list';
 import { DeleteBucketDialog } from '@/components/delete-bucket-dialog';
+import { useBuckets, useCreateBucket, useDeleteBucket } from '@/hooks/queries';
 import { validateConnection } from '@/lib/route-guards';
-
-/** Response from list_buckets Tauri command */
-interface S3BucketInfo {
-    name: string;
-    createdAt: string;
-    region?: string;
-}
 
 export const Route = createFileRoute('/(app)/$connectionId/buckets/')({
     beforeLoad: ({ params }) => {
@@ -35,52 +28,24 @@ function BucketsPage() {
     const { connectionId } = Route.useParams();
     const { connection } = Route.useRouteContext();
 
-    const [buckets, setBuckets] = useState<S3Bucket[]>([]);
-    const [bucketsLoading, setBucketsLoading] = useState(false);
-    const [bucketsError, setBucketsError] = useState<string | null>(null);
     const [deleteDialogState, setDeleteDialogState] = useState<{
         isOpen: boolean;
         bucket: S3Bucket | null;
     }>({ isOpen: false, bucket: null });
 
-    // Fetch buckets when the component mounts
-    const fetchBuckets = useCallback(async (connectionIdParam: string) => {
-        setBucketsLoading(true);
-        setBucketsError(null);
-        setBuckets([]);
+    // Fetch buckets using TanStack Query
+    const { data: bucketsData = [], isLoading: bucketsLoading, error: bucketsError, refetch: fetchBuckets } = useBuckets(connectionId);
 
-        try {
-            const result = await invoke<S3BucketInfo[]>('list_buckets', {
-                connectionId: connectionIdParam,
-            });
+    // Map to S3Bucket format
+    const buckets: S3Bucket[] = bucketsData.map((bucket) => ({
+        name: bucket.name,
+        createdAt: bucket.createdAt,
+        region: bucket.region,
+    }));
 
-            // Map S3BucketInfo to S3Bucket format
-            const mappedBuckets: S3Bucket[] = result.map((bucket) => ({
-                name: bucket.name,
-                createdAt: bucket.createdAt,
-                region: bucket.region,
-            }));
-
-            setBuckets(mappedBuckets);
-            toast.success('Buckets loaded successfully');
-        } catch (error) {
-            const errorMessage = error instanceof Error ? error.message : String(error);
-            setBucketsError(errorMessage);
-            toast.error('Failed to load buckets', {
-                description: errorMessage,
-            });
-            console.error('Failed to fetch buckets:', error);
-        } finally {
-            setBucketsLoading(false);
-        }
-    }, []);
-
-    // Auto-fetch buckets when connection changes
-    useEffect(() => {
-        if (connectionId) {
-            fetchBuckets(connectionId);
-        }
-    }, [connectionId, fetchBuckets]);
+    // Mutations
+    const createBucketMutation = useCreateBucket();
+    const deleteBucketMutation = useDeleteBucket();
 
     const handleBucketAction = async (bucket: S3Bucket, action: BucketAction) => {
         switch (action) {
@@ -115,14 +80,8 @@ function BucketsPage() {
 
     const handleDeleteBucket = async (bucketName: string, connId: string): Promise<void> => {
         try {
-            await invoke('delete_bucket', {
-                connectionId: connId,
-                bucketName,
-            });
-            console.log(`Bucket "${bucketName}" deleted successfully`);
+            await deleteBucketMutation.mutateAsync({ connectionId: connId, bucketName });
             toast.success(`Bucket "${bucketName}" deleted successfully`);
-            // Refresh the bucket list after deletion
-            fetchBuckets(connId);
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : String(error);
             toast.error('Failed to delete bucket', {
@@ -137,17 +96,9 @@ function BucketsPage() {
     };
 
     const handleCreateBucket = async (input: CreateBucketInput): Promise<void> => {
-        console.log('Creating bucket:', input);
-
         try {
-            // Call the Tauri backend to create the bucket
-            await invoke('create_bucket', { input });
-
-            console.log('Bucket created successfully:', input.bucketName);
+            await createBucketMutation.mutateAsync(input);
             toast.success(`Bucket "${input.bucketName}" created successfully`);
-
-            // Refresh the bucket list after successful creation
-            fetchBuckets(connectionId);
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : String(error);
             toast.error('Failed to create bucket', {
@@ -170,11 +121,11 @@ function BucketsPage() {
             <BucketList
                 buckets={buckets}
                 loading={bucketsLoading}
-                error={bucketsError}
+                error={bucketsError instanceof Error ? bucketsError.message : bucketsError ? String(bucketsError) : null}
                 connectionId={connectionId}
                 onBucketAction={handleBucketAction}
                 onCreateBucket={handleCreateBucket}
-                onRefresh={() => fetchBuckets(connectionId)}
+                onRefresh={() => fetchBuckets()}
             />
 
             {/* Delete Bucket Confirmation Dialog */}
