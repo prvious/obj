@@ -1,0 +1,9 @@
+/**
+ * Hooks Index
+ *
+ * Re-exports all custom React hooks
+ */
+
+export { useStronghold, useStrongholdReady, type StrongholdState, type UseStrongholdReturn } from './use-stronghold';
+
+export { useAppStore, type AppStoreState, type AppStoreStatus, type AppStoreActions, type UseAppStoreReturn } from './use-app-store';

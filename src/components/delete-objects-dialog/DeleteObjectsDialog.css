@@ -1,0 +1,451 @@
+/* Delete Objects Dialog Overlay */
+.delete-objects-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+/* Modal Container */
+.delete-objects-modal {
+  background-color: white;
+  padding: 0;
+  border-radius: 12px;
+  max-width: 500px;
+  width: 90%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.2);
+}
+
+/* Modal Header */
+.delete-objects-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.delete-objects-header h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  color: #dc3545;
+}
+
+.delete-objects-modal .close-button {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  color: #6c757d;
+  cursor: pointer;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: all 0.15s ease;
+}
+
+.delete-objects-modal .close-button:hover {
+  background-color: #f5f5f5;
+  color: #0f0f0f;
+}
+
+.delete-objects-modal .close-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Warning Banner */
+.delete-objects-modal .warning-banner {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem;
+  background-color: #fff3cd;
+  border: 1px solid #ffc107;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+}
+
+.delete-objects-modal .warning-icon {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+
+.delete-objects-modal .warning-content {
+  flex: 1;
+}
+
+.delete-objects-modal .warning-content strong {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: #856404;
+}
+
+.delete-objects-modal .warning-content p {
+  margin: 0;
+  color: #664d03;
+  font-size: 0.9375rem;
+}
+
+.delete-objects-modal .warning-content code {
+  background-color: rgba(0, 0, 0, 0.1);
+  padding: 0.125rem 0.375rem;
+  border-radius: 4px;
+  font-family: monospace;
+  font-weight: 600;
+}
+
+/* Selection Summary */
+.delete-objects-modal .selection-summary {
+  padding: 1rem;
+  background-color: #f8f9fa;
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+}
+
+.delete-objects-modal .summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.25rem 0;
+}
+
+.delete-objects-modal .summary-label {
+  color: #6c757d;
+  font-size: 0.875rem;
+}
+
+.delete-objects-modal .summary-value {
+  font-weight: 600;
+  color: #0f0f0f;
+}
+
+/* Object List */
+.delete-objects-modal .object-list,
+.delete-objects-modal .object-list-truncated {
+  padding: 0.75rem 1rem;
+  background-color: #f8f9fa;
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+}
+
+.delete-objects-modal .list-label {
+  display: block;
+  color: #6c757d;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.5rem;
+}
+
+.delete-objects-modal .object-list ul,
+.delete-objects-modal .object-list-truncated ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.delete-objects-modal .object-list li,
+.delete-objects-modal .object-list-truncated li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.375rem 0;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.delete-objects-modal .object-list li:last-child,
+.delete-objects-modal .object-list-truncated li:last-child {
+  border-bottom: none;
+}
+
+.delete-objects-modal .object-list code,
+.delete-objects-modal .object-list-truncated code {
+  background-color: rgba(0, 0, 0, 0.05);
+  padding: 0.125rem 0.375rem;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 0.8125rem;
+  color: #dc3545;
+  word-break: break-all;
+  flex: 1;
+  margin-right: 0.5rem;
+}
+
+.delete-objects-modal .object-size {
+  color: #6c757d;
+  font-size: 0.75rem;
+  flex-shrink: 0;
+}
+
+.delete-objects-modal .truncation-notice {
+  padding-top: 0.5rem;
+  color: #6c757d;
+  font-style: italic;
+  text-align: center;
+}
+
+/* Form Styles */
+.delete-objects-modal form {
+  padding: 1.5rem;
+}
+
+/* Error Message */
+.delete-objects-modal .form-error {
+  color: #dc3545;
+  background-color: rgba(220, 53, 69, 0.1);
+  padding: 0.875rem 1rem;
+  border-radius: 8px;
+  text-align: center;
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+}
+
+/* Progress Message */
+.delete-objects-modal .progress-message {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  border-radius: 8px;
+  background-color: rgba(220, 53, 69, 0.1);
+  color: #dc3545;
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+}
+
+.delete-objects-modal .progress-message.success {
+  background-color: rgba(40, 167, 69, 0.1);
+  color: #28a745;
+}
+
+/* Spinner */
+.delete-objects-modal .spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #e9ecef;
+  border-top-color: #dc3545;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Form Actions */
+.delete-objects-modal .form-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e9ecef;
+}
+
+.delete-objects-modal .form-actions button {
+  padding: 0.6rem 1.25rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  min-width: 100px;
+}
+
+/* Button Styles */
+.delete-objects-modal .btn-danger {
+  background-color: #dc3545;
+  color: white;
+  border: 1px solid #dc3545;
+}
+
+.delete-objects-modal .btn-danger:hover:not(:disabled) {
+  background-color: #c82333;
+  border-color: #c82333;
+}
+
+.delete-objects-modal .btn-danger:disabled {
+  background-color: #e4949b;
+  border-color: #e4949b;
+  cursor: not-allowed;
+}
+
+.delete-objects-modal .btn-secondary {
+  background-color: #6c757d;
+  color: white;
+  border: 1px solid #6c757d;
+}
+
+.delete-objects-modal .btn-secondary:hover:not(:disabled) {
+  background-color: #5a6268;
+  border-color: #5a6268;
+}
+
+.delete-objects-modal .btn-secondary:disabled {
+  background-color: #a9b0b6;
+  border-color: #a9b0b6;
+  cursor: not-allowed;
+}
+
+/* Dark Mode */
+@media (prefers-color-scheme: dark) {
+  .delete-objects-overlay {
+    background-color: rgba(0, 0, 0, 0.7);
+  }
+
+  .delete-objects-modal {
+    background-color: #2f2f2f;
+  }
+
+  .delete-objects-header {
+    border-bottom-color: #444;
+  }
+
+  .delete-objects-header h3 {
+    color: #ff8888;
+  }
+
+  .delete-objects-modal .close-button {
+    color: #aaa;
+  }
+
+  .delete-objects-modal .close-button:hover {
+    background-color: #444;
+    color: #f6f6f6;
+  }
+
+  /* Warning Banner Dark Mode */
+  .delete-objects-modal .warning-banner {
+    background-color: rgba(255, 193, 7, 0.15);
+    border-color: #665000;
+  }
+
+  .delete-objects-modal .warning-content strong {
+    color: #ffda6a;
+  }
+
+  .delete-objects-modal .warning-content p {
+    color: #ffc107;
+  }
+
+  .delete-objects-modal .warning-content code {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #ffda6a;
+  }
+
+  /* Selection Summary Dark Mode */
+  .delete-objects-modal .selection-summary {
+    background-color: #1a1a1a;
+    border-color: #444;
+  }
+
+  .delete-objects-modal .summary-label {
+    color: #aaa;
+  }
+
+  .delete-objects-modal .summary-value {
+    color: #f6f6f6;
+  }
+
+  /* Object List Dark Mode */
+  .delete-objects-modal .object-list,
+  .delete-objects-modal .object-list-truncated {
+    background-color: #1a1a1a;
+    border-color: #444;
+  }
+
+  .delete-objects-modal .list-label {
+    color: #aaa;
+  }
+
+  .delete-objects-modal .object-list li,
+  .delete-objects-modal .object-list-truncated li {
+    border-bottom-color: #444;
+  }
+
+  .delete-objects-modal .object-list code,
+  .delete-objects-modal .object-list-truncated code {
+    background-color: rgba(255, 136, 136, 0.15);
+    color: #ff8888;
+  }
+
+  .delete-objects-modal .object-size {
+    color: #888;
+  }
+
+  .delete-objects-modal .truncation-notice {
+    color: #888;
+  }
+
+  .delete-objects-modal .form-error {
+    background-color: rgba(220, 53, 69, 0.2);
+    color: #ff8888;
+  }
+
+  .delete-objects-modal .progress-message {
+    background-color: rgba(255, 136, 136, 0.15);
+    color: #ff8888;
+  }
+
+  .delete-objects-modal .progress-message.success {
+    background-color: rgba(40, 167, 69, 0.2);
+    color: #5cb85c;
+  }
+
+  .delete-objects-modal .spinner {
+    border-color: #444;
+    border-top-color: #ff8888;
+  }
+
+  .delete-objects-modal .form-actions {
+    border-top-color: #444;
+  }
+
+  .delete-objects-modal .btn-danger {
+    background-color: #dc3545;
+    border-color: #dc3545;
+  }
+
+  .delete-objects-modal .btn-danger:hover:not(:disabled) {
+    background-color: #bb2d3b;
+    border-color: #bb2d3b;
+  }
+
+  .delete-objects-modal .btn-danger:disabled {
+    background-color: #6c2228;
+    border-color: #6c2228;
+    color: #999;
+  }
+
+  .delete-objects-modal .btn-secondary {
+    background-color: #555;
+    border-color: #555;
+  }
+
+  .delete-objects-modal .btn-secondary:hover:not(:disabled) {
+    background-color: #666;
+    border-color: #666;
+  }
+
+  .delete-objects-modal .btn-secondary:disabled {
+    background-color: #444;
+    border-color: #444;
+  }
+}

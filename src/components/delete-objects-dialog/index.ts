@@ -1,0 +1,1 @@
+export { DeleteObjectsDialog } from "./DeleteObjectsDialog";
