@@ -162,35 +162,35 @@ src/
 ## Root Route
 
 ```tsx
-import { Outlet, createRootRoute } from "@tanstack/react-router";
+import { Outlet, createRootRoute } from '@tanstack/react-router';
 
 export const Route = createRootRoute({
-  component: () => (
-    <>
-      {" "}
-      <Outlet />{" "}
-    </>
-  ),
+    component: () => (
+        <>
+            {' '}
+            <Outlet />{' '}
+        </>
+    ),
 });
 ```
 
 ## Page Routes
 
 ```tsx
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute } from '@tanstack/react-router';
 
-export const Route = createFileRoute("/about")({
-  component: () => <div>About</div>,
+export const Route = createFileRoute('/about')({
+    component: () => <div>About</div>,
 });
 ```
 
 ## Index Route
 
 ```tsx
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute } from '@tanstack/react-router';
 
-export const Route = createFileRoute("/")({
-  component: () => <div>Home</div>,
+export const Route = createFileRoute('/')({
+    component: () => <div>Home</div>,
 });
 ```
 
@@ -199,13 +199,13 @@ export const Route = createFileRoute("/")({
 routes/posts/$postId.tsx
 
 ```tsx
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute } from '@tanstack/react-router';
 
-export const Route = createFileRoute("/posts/$postId")({
-  component: () => {
-    const { postId } = Route.useParams();
-    return <div>{postId}</div>;
-  },
+export const Route = createFileRoute('/posts/$postId')({
+    component: () => {
+        const { postId } = Route.useParams();
+        return <div>{postId}</div>;
+    },
 });
 ```
 
@@ -217,10 +217,10 @@ routes/dashboard/
 └── settings.tsx
 
 ```tsx
-import { Outlet, createFileRoute } from "@tanstack/react-router";
+import { Outlet, createFileRoute } from '@tanstack/react-router';
 
-export const Route = createFileRoute("/dashboard")({
-  component: () => <Outlet />,
+export const Route = createFileRoute('/dashboard')({
+    component: () => <Outlet />,
 });
 ```
 
@@ -250,36 +250,36 @@ import { Link } from '@tanstack/react-router'
 - When writing your frontend tests, having a “fake” Tauri environment to simulate windows or intercept IPC calls is common, so-called mocking. The @tauri-apps/api/mocks module provides some helpful tools to make this easier for you
 - Remember to clear mocks after each test run to undo mock state changes between runs! See clearMocks()(https://tauri.app/reference/javascript/api/namespacemocks/#functions) docs for more info.
 
-<code-snippet name="Mocking Commands for invoke" lang="typescript">
-    import { beforeAll, expect, test } from "vitest";
-    import { randomFillSync } from "crypto";
+```ts
+# Mocking Commands for invoke
+import { beforeAll, expect, test } from "vitest";
+import { randomFillSync } from "crypto";
 
-    import { mockIPC } from "@tauri-apps/api/mocks";
-    import { invoke } from "@tauri-apps/api/core";
+import { mockIPC } from "@tauri-apps/api/mocks";
+import { invoke } from "@tauri-apps/api/core";
 
-    // jsdom doesn't come with a WebCrypto implementation
-    beforeAll(() => {
-        Object.defineProperty(window, 'crypto', {
-            value: {
-                // @ts-ignore
-                getRandomValues: (buffer) => {
-                    return randomFillSync(buffer);
-                },
+// jsdom doesn't come with a WebCrypto implementation
+beforeAll(() => {
+    Object.defineProperty(window, 'crypto', {
+        value: {
+            // @ts-ignore
+            getRandomValues: (buffer) => {
+                return randomFillSync(buffer);
             },
-        });
+        },
     });
+});
 
 
-    test("invoke simple", async () => {
-        mockIPC((cmd, args) => {
-            // simulated rust command called "add" that just adds two numbers
-            if(cmd === "add") {
-                return (args.a as number) + (args.b as number);
-            }
-        });
+test("invoke simple", async () => {
+    mockIPC((cmd, args) => {
+        // simulated rust command called "add" that just adds two numbers
+        if(cmd === "add") {
+            return (args.a as number) + (args.b as number);
+        }
     });
-
-</code-snippet>
+});
+```
 
 <code-snippet name="Mocking Events" lang="typescript>
 import { mockIPC, clearMocks } from '@tauri-apps/api/mocks';
@@ -387,10 +387,12 @@ The app uses Tauri's IPC (Inter-Process Communication) to call Rust functions fr
 
 ```typescript
 // Frontend (React/TypeScript)
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from '@tauri-apps/api/core';
 
 // Calls the create_bucket Tauri command
-await invoke("create_bucket", { input: { bucketName, region, acl, connectionId } });
+await invoke('create_bucket', {
+    input: { bucketName, region, acl, connectionId },
+});
 ```
 
 ```rust
@@ -413,13 +415,13 @@ When modifying data structures passed between Rust and TypeScript:
 1. **Update Rust first:** Modify struct in `src-tauri/src/models/*.rs`
 2. **Update TypeScript:** Match the interface in `src/types/*.ts`
 3. **Verify serialization:** Ensure serde attributes match camelCase in TypeScript
-   ```rust
-   #[derive(Serialize, Deserialize)]
-   #[serde(rename_all = "camelCase")]  // This converts snake_case to camelCase
-   pub struct MyStruct {
-       pub bucket_name: String,  // Becomes "bucketName" in JSON
-   }
-   ```
+    ```rust
+    #[derive(Serialize, Deserialize)]
+    #[serde(rename_all = "camelCase")]  // This converts snake_case to camelCase
+    pub struct MyStruct {
+        pub bucket_name: String,  // Becomes "bucketName" in JSON
+    }
+    ```
 
 ### Error Handling
 
@@ -439,10 +441,10 @@ Frontend should handle errors from `invoke()` calls:
 
 ```typescript
 try {
-  await invoke("create_bucket", { input });
+    await invoke('create_bucket', { input });
 } catch (error) {
-  // error is already a structured ErrorResponse
-  console.error(error);
+    // error is already a structured ErrorResponse
+    console.error(error);
 }
 ```
 
@@ -456,6 +458,7 @@ try {
 - **Styling:** Tailwind CSS 4 utility classes, shadcn/ui components
 - **Types:** Strict TypeScript (`strict: true` in tsconfig), define interfaces in `src/types/`
 - **Formatting:** This project uses prettier, Use `pnpm format` before committing
+- **Quality Checks:** Always run `pnpm run lint` and `pnpm run format` after finishing all tasks in a session
 
 ### Rust
 
@@ -500,27 +503,27 @@ When adding a new Rust function callable from the frontend:
 
 1. **Define the command in `src-tauri/src/lib.rs`:**
 
-   ```rust
-   #[tauri::command]
-   async fn my_command(input: MyInput) -> Result<MyOutput, ErrorResponse> {
-       // Implementation
-   }
-   ```
+    ```rust
+    #[tauri::command]
+    async fn my_command(input: MyInput) -> Result<MyOutput, ErrorResponse> {
+        // Implementation
+    }
+    ```
 
 2. **Register in `invoke_handler!` macro:**
 
-   ```rust
-   .invoke_handler(tauri::generate_handler![
-       // ... existing commands
-       my_command
-   ])
-   ```
+    ```rust
+    .invoke_handler(tauri::generate_handler![
+        // ... existing commands
+        my_command
+    ])
+    ```
 
 3. **Call from frontend:**
 
-   ```typescript
-   import { invoke } from "@tauri-apps/api/core";
-   const result = await invoke<MyOutput>("my_command", { input: myInput });
-   ```
+    ```typescript
+    import { invoke } from '@tauri-apps/api/core';
+    const result = await invoke<MyOutput>('my_command', { input: myInput });
+    ```
 
 4. **Ensure types match between Rust and TypeScript** (see Type Synchronization above)

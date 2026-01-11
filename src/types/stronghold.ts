@@ -3,33 +3,35 @@
  * TypeScript interfaces and functions for secure credential storage using IOTA Stronghold
  */
 
-import { invoke } from "@tauri-apps/api/core";
-import { Stronghold, Client, Store } from "@tauri-apps/plugin-stronghold";
-import { S3ConnectionConfig, S3ConnectionSanitized } from "./connection";
-import { getSettingsStore, safeGet, safeSet, safeDelete, SETTINGS_KEYS } from "@/lib/store";
+import { invoke } from '@tauri-apps/api/core';
+import { Stronghold, Client, Store } from '@tauri-apps/plugin-stronghold';
+
+import { getSettingsStore, safeGet, safeSet, safeDelete, SETTINGS_KEYS } from '@/lib/store';
+
+import { S3ConnectionConfig, S3ConnectionSanitized } from './connection';
 
 /**
  * Stronghold vault information
  */
 export interface StrongholdInfo {
-  /** Path to the Stronghold vault file */
-  vaultPath: string;
-  /** Whether the vault file exists */
-  vaultExists: boolean;
+    /** Path to the Stronghold vault file */
+    vaultPath: string;
+    /** Whether the vault file exists */
+    vaultExists: boolean;
 }
 
 /**
  * Vault initialization status from the backend
  */
 export interface VaultInitStatus {
-  /** Whether this is the first time the app is launched (no vault exists) */
-  isFirstLaunch: boolean;
-  /** Whether the vault file exists on disk */
-  vaultExists: boolean;
-  /** Path to the vault file */
-  vaultPath: string;
-  /** Whether a password has been generated and stored */
-  passwordStored: boolean;
+    /** Whether this is the first time the app is launched (no vault exists) */
+    isFirstLaunch: boolean;
+    /** Whether the vault file exists on disk */
+    vaultExists: boolean;
+    /** Path to the vault file */
+    vaultPath: string;
+    /** Whether a password has been generated and stored */
+    passwordStored: boolean;
 }
 
 // Note: Store keys and file names are now defined in @/lib/store
@@ -37,7 +39,7 @@ export interface VaultInitStatus {
 /**
  * Default client name for the Stronghold store
  */
-const STRONGHOLD_CLIENT = "obj-client";
+const STRONGHOLD_CLIENT = 'obj-client';
 
 /**
  * Singleton instance of the Stronghold
@@ -60,24 +62,24 @@ let storeInstance: Store | null = null;
  * @returns Promise that resolves when initialization is complete
  */
 export async function initializeStronghold(password: string): Promise<void> {
-  if (strongholdInstance) {
-    return; // Already initialized
-  }
+    if (strongholdInstance) {
+        return; // Already initialized
+    }
 
-  const vaultPath = await getStrongholdVaultPath();
+    const vaultPath = await getStrongholdVaultPath();
 
-  strongholdInstance = await Stronghold.load(vaultPath, password);
+    strongholdInstance = await Stronghold.load(vaultPath, password);
 
-  // Get or create the client
-  try {
-    clientInstance = await strongholdInstance.loadClient(STRONGHOLD_CLIENT);
-  } catch {
-    // Client doesn't exist, create it
-    clientInstance = await strongholdInstance.createClient(STRONGHOLD_CLIENT);
-  }
+    // Get or create the client
+    try {
+        clientInstance = await strongholdInstance.loadClient(STRONGHOLD_CLIENT);
+    } catch {
+        // Client doesn't exist, create it
+        clientInstance = await strongholdInstance.createClient(STRONGHOLD_CLIENT);
+    }
 
-  // Get the store for key-value operations
-  storeInstance = clientInstance.getStore();
+    // Get the store for key-value operations
+    storeInstance = clientInstance.getStore();
 }
 
 /**
@@ -86,7 +88,7 @@ export async function initializeStronghold(password: string): Promise<void> {
  * @returns Whether Stronghold has been initialized
  */
 export function isStrongholdInitialized(): boolean {
-  return strongholdInstance !== null && clientInstance !== null;
+    return strongholdInstance !== null && clientInstance !== null;
 }
 
 /**
@@ -95,12 +97,12 @@ export function isStrongholdInitialized(): boolean {
  * @returns Promise that resolves when the vault is closed
  */
 export async function closeStronghold(): Promise<void> {
-  if (strongholdInstance) {
-    await strongholdInstance.save();
-    strongholdInstance = null;
-    clientInstance = null;
-    storeInstance = null;
-  }
+    if (strongholdInstance) {
+        await strongholdInstance.save();
+        strongholdInstance = null;
+        clientInstance = null;
+        storeInstance = null;
+    }
 }
 
 // ============================================================================
@@ -113,7 +115,7 @@ export async function closeStronghold(): Promise<void> {
  * @returns Vault path and status information
  */
 export async function getStrongholdInfo(): Promise<StrongholdInfo> {
-  return await invoke<StrongholdInfo>("get_stronghold_info");
+    return await invoke<StrongholdInfo>('get_stronghold_info');
 }
 
 /**
@@ -122,7 +124,7 @@ export async function getStrongholdInfo(): Promise<StrongholdInfo> {
  * @returns Path to the Stronghold vault file
  */
 export async function getStrongholdVaultPath(): Promise<string> {
-  return await invoke<string>("get_stronghold_vault_path");
+    return await invoke<string>('get_stronghold_vault_path');
 }
 
 /**
@@ -132,7 +134,7 @@ export async function getStrongholdVaultPath(): Promise<string> {
  * @returns The record path for storing the connection
  */
 export async function getStrongholdRecordPath(connectionId: string): Promise<string> {
-  return await invoke<string>("get_stronghold_record_path", { connectionId });
+    return await invoke<string>('get_stronghold_record_path', { connectionId });
 }
 
 // ============================================================================
@@ -147,25 +149,25 @@ export async function getStrongholdRecordPath(connectionId: string): Promise<str
  * @throws Error if Stronghold is not initialized
  */
 export async function saveConnectionToStronghold(config: S3ConnectionConfig): Promise<void> {
-  if (!storeInstance || !strongholdInstance) {
-    throw new Error("Stronghold not initialized. Call initializeStronghold first.");
-  }
+    if (!storeInstance || !strongholdInstance) {
+        throw new Error('Stronghold not initialized. Call initializeStronghold first.');
+    }
 
-  const recordPath = await getStrongholdRecordPath(config.id);
+    const recordPath = await getStrongholdRecordPath(config.id);
 
-  // Serialize the connection to bytes
-  const data = await invoke<number[]>("serialize_connection_for_stronghold", {
-    config,
-  });
+    // Serialize the connection to bytes
+    const data = await invoke<number[]>('serialize_connection_for_stronghold', {
+        config,
+    });
 
-  // Store in Stronghold
-  await storeInstance.insert(recordPath, data);
+    // Store in Stronghold
+    await storeInstance.insert(recordPath, data);
 
-  // Also save a list of connection IDs for listing
-  await updateConnectionIndex(config.id, "add");
+    // Also save a list of connection IDs for listing
+    await updateConnectionIndex(config.id, 'add');
 
-  // Save changes to disk
-  await strongholdInstance.save();
+    // Save changes to disk
+    await strongholdInstance.save();
 }
 
 /**
@@ -175,28 +177,26 @@ export async function saveConnectionToStronghold(config: S3ConnectionConfig): Pr
  * @returns The full connection configuration
  * @throws Error if Stronghold is not initialized or connection not found
  */
-export async function loadConnectionFromStronghold(
-  connectionId: string,
-): Promise<S3ConnectionConfig> {
-  if (!storeInstance) {
-    throw new Error("Stronghold not initialized. Call initializeStronghold first.");
-  }
+export async function loadConnectionFromStronghold(connectionId: string): Promise<S3ConnectionConfig> {
+    if (!storeInstance) {
+        throw new Error('Stronghold not initialized. Call initializeStronghold first.');
+    }
 
-  const recordPath = await getStrongholdRecordPath(connectionId);
+    const recordPath = await getStrongholdRecordPath(connectionId);
 
-  // Get the data from Stronghold
-  const data = await storeInstance.get(recordPath);
+    // Get the data from Stronghold
+    const data = await storeInstance.get(recordPath);
 
-  if (!data) {
-    throw new Error(`Connection '${connectionId}' not found in Stronghold`);
-  }
+    if (!data) {
+        throw new Error(`Connection '${connectionId}' not found in Stronghold`);
+    }
 
-  // Deserialize the connection
-  const config = await invoke<S3ConnectionConfig>("deserialize_connection_from_stronghold", {
-    data: Array.from(data),
-  });
+    // Deserialize the connection
+    const config = await invoke<S3ConnectionConfig>('deserialize_connection_from_stronghold', {
+        data: Array.from(data),
+    });
 
-  return config;
+    return config;
 }
 
 /**
@@ -207,20 +207,20 @@ export async function loadConnectionFromStronghold(
  * @throws Error if Stronghold is not initialized
  */
 export async function deleteConnectionFromStronghold(connectionId: string): Promise<void> {
-  if (!storeInstance || !strongholdInstance) {
-    throw new Error("Stronghold not initialized. Call initializeStronghold first.");
-  }
+    if (!storeInstance || !strongholdInstance) {
+        throw new Error('Stronghold not initialized. Call initializeStronghold first.');
+    }
 
-  const recordPath = await getStrongholdRecordPath(connectionId);
+    const recordPath = await getStrongholdRecordPath(connectionId);
 
-  // Remove from Stronghold
-  await storeInstance.remove(recordPath);
+    // Remove from Stronghold
+    await storeInstance.remove(recordPath);
 
-  // Update the connection index
-  await updateConnectionIndex(connectionId, "remove");
+    // Update the connection index
+    await updateConnectionIndex(connectionId, 'remove');
 
-  // Save changes to disk
-  await strongholdInstance.save();
+    // Save changes to disk
+    await strongholdInstance.save();
 }
 
 /**
@@ -230,21 +230,21 @@ export async function deleteConnectionFromStronghold(connectionId: string): Prom
  * @throws Error if Stronghold is not initialized
  */
 export async function listConnectionIdsFromStronghold(): Promise<string[]> {
-  if (!storeInstance) {
-    throw new Error("Stronghold not initialized. Call initializeStronghold first.");
-  }
+    if (!storeInstance) {
+        throw new Error('Stronghold not initialized. Call initializeStronghold first.');
+    }
 
-  const indexPath = "connection-index";
-  const data = await storeInstance.get(indexPath);
+    const indexPath = 'connection-index';
+    const data = await storeInstance.get(indexPath);
 
-  if (!data) {
-    return [];
-  }
+    if (!data) {
+        return [];
+    }
 
-  // Decode the index
-  const decoder = new TextDecoder();
-  const json = decoder.decode(data);
-  return JSON.parse(json) as string[];
+    // Decode the index
+    const decoder = new TextDecoder();
+    const json = decoder.decode(data);
+    return JSON.parse(json) as string[];
 }
 
 /**
@@ -254,23 +254,23 @@ export async function listConnectionIdsFromStronghold(): Promise<string[]> {
  * @throws Error if Stronghold is not initialized
  */
 export async function loadAllConnectionsFromStronghold(): Promise<S3ConnectionSanitized[]> {
-  const connectionIds = await listConnectionIdsFromStronghold();
-  const connections: S3ConnectionSanitized[] = [];
+    const connectionIds = await listConnectionIdsFromStronghold();
+    const connections: S3ConnectionSanitized[] = [];
 
-  for (const id of connectionIds) {
-    try {
-      const config = await loadConnectionFromStronghold(id);
-      // Load into memory and get sanitized version
-      const sanitized = await invoke<S3ConnectionSanitized>("load_connection_to_memory", {
-        config,
-      });
-      connections.push(sanitized);
-    } catch (error) {
-      console.error(`Failed to load connection '${id}' from Stronghold:`, error);
+    for (const id of connectionIds) {
+        try {
+            const config = await loadConnectionFromStronghold(id);
+            // Load into memory and get sanitized version
+            const sanitized = await invoke<S3ConnectionSanitized>('load_connection_to_memory', {
+                config,
+            });
+            connections.push(sanitized);
+        } catch (error) {
+            console.error(`Failed to load connection '${id}' from Stronghold:`, error);
+        }
     }
-  }
 
-  return connections;
+    return connections;
 }
 
 // ============================================================================
@@ -283,41 +283,38 @@ export async function loadAllConnectionsFromStronghold(): Promise<S3ConnectionSa
  * @param connectionId - The connection ID to add or remove
  * @param action - Whether to add or remove the ID
  */
-async function updateConnectionIndex(
-  connectionId: string,
-  action: "add" | "remove",
-): Promise<void> {
-  if (!storeInstance) {
-    return;
-  }
-
-  const indexPath = "connection-index";
-  let connectionIds: string[] = [];
-
-  // Try to load existing index
-  try {
-    const data = await storeInstance.get(indexPath);
-    if (data) {
-      const decoder = new TextDecoder();
-      const json = decoder.decode(data);
-      connectionIds = JSON.parse(json) as string[];
+async function updateConnectionIndex(connectionId: string, action: 'add' | 'remove'): Promise<void> {
+    if (!storeInstance) {
+        return;
     }
-  } catch {
-    // Index doesn't exist yet
-  }
 
-  if (action === "add") {
-    if (!connectionIds.includes(connectionId)) {
-      connectionIds.push(connectionId);
+    const indexPath = 'connection-index';
+    let connectionIds: string[] = [];
+
+    // Try to load existing index
+    try {
+        const data = await storeInstance.get(indexPath);
+        if (data) {
+            const decoder = new TextDecoder();
+            const json = decoder.decode(data);
+            connectionIds = JSON.parse(json) as string[];
+        }
+    } catch {
+        // Index doesn't exist yet
     }
-  } else {
-    connectionIds = connectionIds.filter((id) => id !== connectionId);
-  }
 
-  // Save updated index
-  const encoder = new TextEncoder();
-  const data = encoder.encode(JSON.stringify(connectionIds));
-  await storeInstance.insert(indexPath, Array.from(data));
+    if (action === 'add') {
+        if (!connectionIds.includes(connectionId)) {
+            connectionIds.push(connectionId);
+        }
+    } else {
+        connectionIds = connectionIds.filter((id) => id !== connectionId);
+    }
+
+    // Save updated index
+    const encoder = new TextEncoder();
+    const data = encoder.encode(JSON.stringify(connectionIds));
+    await storeInstance.insert(indexPath, Array.from(data));
 }
 
 /**
@@ -330,9 +327,9 @@ async function updateConnectionIndex(
  * @returns A secure random password
  */
 export function generateVaultPassword(): string {
-  const array = new Uint8Array(32);
-  crypto.getRandomValues(array);
-  return Array.from(array, (byte) => byte.toString(16).padStart(2, "0")).join("");
+    const array = new Uint8Array(32);
+    crypto.getRandomValues(array);
+    return Array.from(array, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 // ============================================================================
@@ -346,9 +343,9 @@ export function generateVaultPassword(): string {
  * @returns Vault initialization status
  */
 export async function getVaultInitStatus(passwordStored: boolean): Promise<VaultInitStatus> {
-  return await invoke<VaultInitStatus>("get_vault_init_status", {
-    passwordStored,
-  });
+    return await invoke<VaultInitStatus>('get_vault_init_status', {
+        passwordStored,
+    });
 }
 
 /**
@@ -358,9 +355,9 @@ export async function getVaultInitStatus(passwordStored: boolean): Promise<Vault
  * @param password - The password to store
  */
 async function storeVaultPassword(password: string): Promise<void> {
-  const store = await getSettingsStore();
-  await safeSet(store, SETTINGS_KEYS.VAULT_PASSWORD, password);
-  // Note: autoSave is enabled by default, so save() is called automatically
+    const store = await getSettingsStore();
+    await safeSet(store, SETTINGS_KEYS.VAULT_PASSWORD, password);
+    // Note: autoSave is enabled by default, so save() is called automatically
 }
 
 /**
@@ -370,9 +367,9 @@ async function storeVaultPassword(password: string): Promise<void> {
  * @returns The stored password or null if not found
  */
 async function getStoredVaultPassword(): Promise<string | null> {
-  const store = await getSettingsStore();
-  const password = await safeGet<string>(store, SETTINGS_KEYS.VAULT_PASSWORD);
-  return password ?? null;
+    const store = await getSettingsStore();
+    const password = await safeGet<string>(store, SETTINGS_KEYS.VAULT_PASSWORD);
+    return password ?? null;
 }
 
 /**
@@ -381,8 +378,8 @@ async function getStoredVaultPassword(): Promise<string | null> {
  * @returns Whether a password is stored
  */
 export async function hasStoredVaultPassword(): Promise<boolean> {
-  const password = await getStoredVaultPassword();
-  return password !== null;
+    const password = await getStoredVaultPassword();
+    return password !== null;
 }
 
 /**
@@ -396,40 +393,40 @@ export async function hasStoredVaultPassword(): Promise<boolean> {
  * @throws Error if initialization fails
  */
 export async function autoInitializeVault(): Promise<void> {
-  // Check if Stronghold is already initialized
-  if (isStrongholdInitialized()) {
-    return;
-  }
+    // Check if Stronghold is already initialized
+    if (isStrongholdInitialized()) {
+        return;
+    }
 
-  // Check if we have a stored password
-  const storedPassword = await getStoredVaultPassword();
+    // Check if we have a stored password
+    const storedPassword = await getStoredVaultPassword();
 
-  if (storedPassword) {
-    // Subsequent launch: unlock with stored password
-    await initializeStronghold(storedPassword);
-  } else {
-    // First launch: generate password and create vault
-    const password = generateVaultPassword();
+    if (storedPassword) {
+        // Subsequent launch: unlock with stored password
+        await initializeStronghold(storedPassword);
+    } else {
+        // First launch: generate password and create vault
+        const password = generateVaultPassword();
 
-    // Initialize Stronghold with the new password
-    // This will create the vault file if it doesn't exist
-    await initializeStronghold(password);
+        // Initialize Stronghold with the new password
+        // This will create the vault file if it doesn't exist
+        await initializeStronghold(password);
 
-    // Store the password securely for future launches
-    await storeVaultPassword(password);
-  }
+        // Store the password securely for future launches
+        await storeVaultPassword(password);
+    }
 }
 
 /**
  * Result of vault initialization
  */
 export interface VaultInitResult {
-  /** Whether initialization was successful */
-  success: boolean;
-  /** Whether this was a first-time initialization */
-  isFirstLaunch: boolean;
-  /** Error message if initialization failed */
-  error?: string;
+    /** Whether initialization was successful */
+    success: boolean;
+    /** Whether this was a first-time initialization */
+    isFirstLaunch: boolean;
+    /** Error message if initialization failed */
+    error?: string;
 }
 
 /**
@@ -441,23 +438,23 @@ export interface VaultInitResult {
  * @returns Detailed initialization result
  */
 export async function initializeVaultWithStatus(): Promise<VaultInitResult> {
-  try {
-    const passwordStored = await hasStoredVaultPassword();
-    const status = await getVaultInitStatus(passwordStored);
+    try {
+        const passwordStored = await hasStoredVaultPassword();
+        const status = await getVaultInitStatus(passwordStored);
 
-    await autoInitializeVault();
+        await autoInitializeVault();
 
-    return {
-      success: true,
-      isFirstLaunch: status.isFirstLaunch,
-    };
-  } catch (error) {
-    return {
-      success: false,
-      isFirstLaunch: false,
-      error: error instanceof Error ? error.message : String(error),
-    };
-  }
+        return {
+            success: true,
+            isFirstLaunch: status.isFirstLaunch,
+        };
+    } catch (error) {
+        return {
+            success: false,
+            isFirstLaunch: false,
+            error: error instanceof Error ? error.message : String(error),
+        };
+    }
 }
 
 /**
@@ -468,7 +465,7 @@ export async function initializeVaultWithStatus(): Promise<VaultInitResult> {
  * Use with caution - this can lead to data loss if the vault contains connections.
  */
 export async function clearStoredVaultPassword(): Promise<void> {
-  const store = await getSettingsStore();
-  await safeDelete(store, SETTINGS_KEYS.VAULT_PASSWORD);
-  // Note: autoSave is enabled by default, so save() is called automatically
+    const store = await getSettingsStore();
+    await safeDelete(store, SETTINGS_KEYS.VAULT_PASSWORD);
+    // Note: autoSave is enabled by default, so save() is called automatically
 }

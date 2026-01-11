@@ -3,17 +3,18 @@
  * TypeScript interfaces for local storage operations
  */
 
-import { S3ConnectionConfig, S3ConnectionSanitized, CreateConnectionInput } from "./connection";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from '@tauri-apps/api/core';
+
+import { S3ConnectionConfig, S3ConnectionSanitized, CreateConnectionInput } from './connection';
 
 /**
  * Storage information response
  */
 export interface StorageInfo {
-  /** Path to the storage directory */
-  storagePath: string;
-  /** Number of stored connections */
-  connectionCount: number;
+    /** Path to the storage directory */
+    storagePath: string;
+    /** Number of stored connections */
+    connectionCount: number;
 }
 
 // ============================================================================
@@ -26,7 +27,7 @@ export interface StorageInfo {
  * @param config - The full connection configuration to save
  */
 export async function saveConnectionToStorage(config: S3ConnectionConfig): Promise<void> {
-  await invoke("save_connection_to_storage", { config });
+    await invoke('save_connection_to_storage', { config });
 }
 
 /**
@@ -37,9 +38,9 @@ export async function saveConnectionToStorage(config: S3ConnectionConfig): Promi
  * @returns The sanitized connection (without secret key)
  */
 export async function loadConnectionFromStorage(id: string): Promise<S3ConnectionSanitized> {
-  return await invoke<S3ConnectionSanitized>("load_connection_from_storage", {
-    id,
-  });
+    return await invoke<S3ConnectionSanitized>('load_connection_from_storage', {
+        id,
+    });
 }
 
 /**
@@ -48,7 +49,7 @@ export async function loadConnectionFromStorage(id: string): Promise<S3Connectio
  * @param id - The unique identifier of the connection to delete
  */
 export async function deleteConnectionFromStorage(id: string): Promise<void> {
-  await invoke("delete_connection_from_storage", { id });
+    await invoke('delete_connection_from_storage', { id });
 }
 
 /**
@@ -57,7 +58,7 @@ export async function deleteConnectionFromStorage(id: string): Promise<void> {
  * @returns List of all stored connections (sanitized, without secret keys)
  */
 export async function listConnectionsFromStorage(): Promise<S3ConnectionSanitized[]> {
-  return await invoke<S3ConnectionSanitized[]>("list_connections_from_storage");
+    return await invoke<S3ConnectionSanitized[]>('list_connections_from_storage');
 }
 
 /**
@@ -66,7 +67,7 @@ export async function listConnectionsFromStorage(): Promise<S3ConnectionSanitize
  * @param config - The updated connection configuration
  */
 export async function updateConnectionInStorage(config: S3ConnectionConfig): Promise<void> {
-  await invoke("update_connection_in_storage", { config });
+    await invoke('update_connection_in_storage', { config });
 }
 
 /**
@@ -75,7 +76,7 @@ export async function updateConnectionInStorage(config: S3ConnectionConfig): Pro
  * @returns Storage path and number of stored connections
  */
 export async function getStorageInfo(): Promise<StorageInfo> {
-  return await invoke<StorageInfo>("get_storage_info");
+    return await invoke<StorageInfo>('get_storage_info');
 }
 
 /**
@@ -87,12 +88,10 @@ export async function getStorageInfo(): Promise<StorageInfo> {
  * @param input - The connection input data
  * @returns The created connection (without secret key)
  */
-export async function createAndSaveConnection(
-  input: CreateConnectionInput,
-): Promise<S3ConnectionSanitized> {
-  return await invoke<S3ConnectionSanitized>("create_and_save_connection", {
-    input,
-  });
+export async function createAndSaveConnection(input: CreateConnectionInput): Promise<S3ConnectionSanitized> {
+    return await invoke<S3ConnectionSanitized>('create_and_save_connection', {
+        input,
+    });
 }
 
 /**
@@ -104,5 +103,5 @@ export async function createAndSaveConnection(
  * @returns All loaded connections (sanitized)
  */
 export async function loadAllConnectionsToMemory(): Promise<S3ConnectionSanitized[]> {
-  return await invoke<S3ConnectionSanitized[]>("load_all_connections_to_memory");
+    return await invoke<S3ConnectionSanitized[]>('load_all_connections_to_memory');
 }

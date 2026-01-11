@@ -1,1 +1,1 @@
-export { DeleteBucketDialog } from "./DeleteBucketDialog";
+export { DeleteBucketDialog } from './DeleteBucketDialog';

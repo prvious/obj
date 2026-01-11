@@ -1,227 +1,227 @@
 .bucket-item {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem;
-  background-color: white;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
-  transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    background-color: white;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    transition: all 0.15s ease;
 }
 
 .bucket-item:hover {
-  border-color: #396cd8;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    border-color: #396cd8;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 /* Icon */
 .bucket-item-icon {
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: #f0f4ff;
-  border-radius: 8px;
-  color: #396cd8;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #f0f4ff;
+    border-radius: 8px;
+    color: #396cd8;
 }
 
 .bucket-item-icon svg {
-  width: 24px;
-  height: 24px;
+    width: 24px;
+    height: 24px;
 }
 
 /* Content */
 .bucket-item-content {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
 }
 
 .bucket-item-name {
-  font-weight: 600;
-  font-size: 1rem;
-  color: #0f0f0f;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+    font-weight: 600;
+    font-size: 1rem;
+    color: #0f0f0f;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .bucket-item-metadata {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  font-size: 0.8125rem;
-  color: #666;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    font-size: 0.8125rem;
+    color: #666;
 }
 
 .bucket-meta-item {
-  display: flex;
-  gap: 0.25rem;
+    display: flex;
+    gap: 0.25rem;
 }
 
 .meta-label {
-  color: #888;
+    color: #888;
 }
 
 .meta-value {
-  font-weight: 500;
+    font-weight: 500;
 }
 
 /* Actions */
 .bucket-item-actions {
-  display: flex;
-  gap: 0.375rem;
-  flex-shrink: 0;
+    display: flex;
+    gap: 0.375rem;
+    flex-shrink: 0;
 }
 
 .bucket-action-button {
-  padding: 0.375rem 0.625rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  background-color: white;
-  cursor: pointer;
-  transition: all 0.15s ease;
+    padding: 0.375rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    background-color: white;
+    cursor: pointer;
+    transition: all 0.15s ease;
 }
 
 .bucket-action-button:hover {
-  background-color: #f5f5f5;
+    background-color: #f5f5f5;
 }
 
 .bucket-action-open {
-  background-color: #396cd8;
-  border-color: #396cd8;
-  color: white;
+    background-color: #396cd8;
+    border-color: #396cd8;
+    color: white;
 }
 
 .bucket-action-open:hover {
-  background-color: #2d5bb5;
+    background-color: #2d5bb5;
 }
 
 .bucket-action-properties {
-  border-color: #ccc;
+    border-color: #ccc;
 }
 
 .bucket-action-properties:hover {
-  border-color: #999;
-  background-color: #f0f0f0;
+    border-color: #999;
+    background-color: #f0f0f0;
 }
 
 .bucket-action-copy {
-  border-color: #ccc;
+    border-color: #ccc;
 }
 
 .bucket-action-copy:hover {
-  border-color: #999;
-  background-color: #f0f0f0;
+    border-color: #999;
+    background-color: #f0f0f0;
 }
 
 .bucket-action-delete {
-  color: #c00;
-  border-color: #fcc;
+    color: #c00;
+    border-color: #fcc;
 }
 
 .bucket-action-delete:hover {
-  background-color: #fee;
-  border-color: #c00;
+    background-color: #fee;
+    border-color: #c00;
 }
 
 /* Grid view */
 .bucket-item--grid {
-  flex-direction: column;
-  align-items: stretch;
-  text-align: center;
-  padding: 1.25rem;
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+    padding: 1.25rem;
 }
 
 .bucket-item--grid .bucket-item-icon {
-  width: 56px;
-  height: 56px;
-  margin: 0 auto 0.75rem;
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 0.75rem;
 }
 
 .bucket-item--grid .bucket-item-icon svg {
-  width: 32px;
-  height: 32px;
+    width: 32px;
+    height: 32px;
 }
 
 .bucket-item--grid .bucket-item-content {
-  align-items: center;
-  margin-bottom: 0.75rem;
+    align-items: center;
+    margin-bottom: 0.75rem;
 }
 
 .bucket-item--grid .bucket-item-metadata {
-  justify-content: center;
-  flex-direction: column;
-  gap: 0.25rem;
+    justify-content: center;
+    flex-direction: column;
+    gap: 0.25rem;
 }
 
 .bucket-item--grid .bucket-item-actions {
-  justify-content: center;
-  flex-wrap: wrap;
+    justify-content: center;
+    flex-wrap: wrap;
 }
 
 /* Dark mode */
 @media (prefers-color-scheme: dark) {
-  .bucket-item {
-    background-color: #2f2f2f;
-    border-color: #444;
-  }
+    .bucket-item {
+        background-color: #2f2f2f;
+        border-color: #444;
+    }
 
-  .bucket-item:hover {
-    border-color: #24c8db;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-  }
+    .bucket-item:hover {
+        border-color: #24c8db;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
 
-  .bucket-item-icon {
-    background-color: #1a3a4a;
-    color: #24c8db;
-  }
+    .bucket-item-icon {
+        background-color: #1a3a4a;
+        color: #24c8db;
+    }
 
-  .bucket-item-name {
-    color: #f6f6f6;
-  }
+    .bucket-item-name {
+        color: #f6f6f6;
+    }
 
-  .bucket-item-metadata {
-    color: #aaa;
-  }
+    .bucket-item-metadata {
+        color: #aaa;
+    }
 
-  .meta-label {
-    color: #888;
-  }
+    .meta-label {
+        color: #888;
+    }
 
-  .bucket-action-button {
-    background-color: #3a3a3a;
-    border-color: #555;
-    color: #f6f6f6;
-  }
+    .bucket-action-button {
+        background-color: #3a3a3a;
+        border-color: #555;
+        color: #f6f6f6;
+    }
 
-  .bucket-action-button:hover {
-    background-color: #444;
-  }
+    .bucket-action-button:hover {
+        background-color: #444;
+    }
 
-  .bucket-action-open {
-    background-color: #24c8db;
-    border-color: #24c8db;
-    color: #0f0f0f;
-  }
+    .bucket-action-open {
+        background-color: #24c8db;
+        border-color: #24c8db;
+        color: #0f0f0f;
+    }
 
-  .bucket-action-open:hover {
-    background-color: #1eb5c7;
-  }
+    .bucket-action-open:hover {
+        background-color: #1eb5c7;
+    }
 
-  .bucket-action-delete {
-    color: #ff8888;
-    border-color: #6a3333;
-  }
+    .bucket-action-delete {
+        color: #ff8888;
+        border-color: #6a3333;
+    }
 
-  .bucket-action-delete:hover {
-    background-color: #4a2222;
-    border-color: #ff6666;
-  }
+    .bucket-action-delete:hover {
+        background-color: #4a2222;
+        border-color: #ff6666;
+    }
 }

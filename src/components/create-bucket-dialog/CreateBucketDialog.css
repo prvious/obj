@@ -1,358 +1,358 @@
 /* Create Bucket Dialog Overlay */
 .create-bucket-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
 }
 
 /* Modal Container */
 .create-bucket-modal {
-  background-color: white;
-  padding: 0;
-  border-radius: 12px;
-  max-width: 480px;
-  width: 90%;
-  max-height: 90vh;
-  overflow-y: auto;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.2);
+    background-color: white;
+    padding: 0;
+    border-radius: 12px;
+    max-width: 480px;
+    width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.2);
 }
 
 /* Modal Header */
 .create-bucket-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid #e9ecef;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid #e9ecef;
 }
 
 .create-bucket-header h3 {
-  margin: 0;
-  font-size: 1.25rem;
-  color: #0f0f0f;
+    margin: 0;
+    font-size: 1.25rem;
+    color: #0f0f0f;
 }
 
 .close-button {
-  background: none;
-  border: none;
-  font-size: 1.5rem;
-  color: #6c757d;
-  cursor: pointer;
-  padding: 0;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-  transition: all 0.15s ease;
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    color: #6c757d;
+    cursor: pointer;
+    padding: 0;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: all 0.15s ease;
 }
 
 .close-button:hover {
-  background-color: #f5f5f5;
-  color: #0f0f0f;
+    background-color: #f5f5f5;
+    color: #0f0f0f;
 }
 
 .close-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
 /* Form Styles */
 .create-bucket-modal form {
-  padding: 1.5rem;
+    padding: 1.5rem;
 }
 
 .create-bucket-modal .form-group {
-  margin-bottom: 1.25rem;
+    margin-bottom: 1.25rem;
 }
 
 .create-bucket-modal .form-group label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-weight: 500;
-  color: #0f0f0f;
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    color: #0f0f0f;
 }
 
 .create-bucket-modal .form-group input,
 .create-bucket-modal .form-group select {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 0.6em 1em;
-  font-size: 1em;
-  font-family: inherit;
-  border-radius: 8px;
-  border: 1px solid #ddd;
-  background-color: #ffffff;
-  color: #0f0f0f;
-  transition:
-    border-color 0.25s,
-    box-shadow 0.25s;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.6em 1em;
+    font-size: 1em;
+    font-family: inherit;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+    background-color: #ffffff;
+    color: #0f0f0f;
+    transition:
+        border-color 0.25s,
+        box-shadow 0.25s;
 }
 
 .create-bucket-modal .form-group input:focus,
 .create-bucket-modal .form-group select:focus {
-  outline: none;
-  border-color: #396cd8;
-  box-shadow: 0 0 0 3px rgba(57, 108, 216, 0.1);
+    outline: none;
+    border-color: #396cd8;
+    box-shadow: 0 0 0 3px rgba(57, 108, 216, 0.1);
 }
 
 .create-bucket-modal .form-group input:disabled,
 .create-bucket-modal .form-group select:disabled {
-  background-color: #f5f5f5;
-  cursor: not-allowed;
+    background-color: #f5f5f5;
+    cursor: not-allowed;
 }
 
 .create-bucket-modal .field-error input,
 .create-bucket-modal .field-error select {
-  border-color: #dc3545;
+    border-color: #dc3545;
 }
 
 .create-bucket-modal .field-error input:focus,
 .create-bucket-modal .field-error select:focus {
-  box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1);
+    box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1);
 }
 
 /* Field Hint */
 .field-hint {
-  font-size: 0.8125rem;
-  color: #6c757d;
-  margin-top: 0.375rem;
+    font-size: 0.8125rem;
+    color: #6c757d;
+    margin-top: 0.375rem;
 }
 
 /* Error Message */
 .create-bucket-modal .error-message {
-  color: #dc3545;
-  font-size: 0.875rem;
-  margin-top: 0.375rem;
+    color: #dc3545;
+    font-size: 0.875rem;
+    margin-top: 0.375rem;
 }
 
 /* Form Error */
 .create-bucket-modal .form-error {
-  color: #dc3545;
-  background-color: rgba(220, 53, 69, 0.1);
-  padding: 0.875rem 1rem;
-  border-radius: 8px;
-  text-align: center;
-  margin-bottom: 1rem;
-  font-size: 0.875rem;
+    color: #dc3545;
+    background-color: rgba(220, 53, 69, 0.1);
+    padding: 0.875rem 1rem;
+    border-radius: 8px;
+    text-align: center;
+    margin-bottom: 1rem;
+    font-size: 0.875rem;
 }
 
 /* Progress Message */
 .progress-message {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.875rem 1rem;
-  border-radius: 8px;
-  background-color: rgba(57, 108, 216, 0.1);
-  color: #396cd8;
-  margin-bottom: 1rem;
-  font-size: 0.875rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.875rem 1rem;
+    border-radius: 8px;
+    background-color: rgba(57, 108, 216, 0.1);
+    color: #396cd8;
+    margin-bottom: 1rem;
+    font-size: 0.875rem;
 }
 
 .progress-message.success {
-  background-color: rgba(40, 167, 69, 0.1);
-  color: #28a745;
+    background-color: rgba(40, 167, 69, 0.1);
+    color: #28a745;
 }
 
 /* Spinner */
 .create-bucket-modal .spinner {
-  width: 16px;
-  height: 16px;
-  border: 2px solid #e9ecef;
-  border-top-color: #396cd8;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
+    width: 16px;
+    height: 16px;
+    border: 2px solid #e9ecef;
+    border-top-color: #396cd8;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
 }
 
 @keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 /* Form Actions */
 .create-bucket-modal .form-actions {
-  display: flex;
-  gap: 0.75rem;
-  justify-content: flex-end;
-  margin-top: 1.5rem;
-  padding-top: 1rem;
-  border-top: 1px solid #e9ecef;
+    display: flex;
+    gap: 0.75rem;
+    justify-content: flex-end;
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid #e9ecef;
 }
 
 .create-bucket-modal .form-actions button {
-  padding: 0.6rem 1.25rem;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  min-width: 100px;
+    padding: 0.6rem 1.25rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    min-width: 100px;
 }
 
 /* Button Styles */
 .create-bucket-modal .btn-primary {
-  background-color: #396cd8;
-  color: white;
-  border: 1px solid #396cd8;
+    background-color: #396cd8;
+    color: white;
+    border: 1px solid #396cd8;
 }
 
 .create-bucket-modal .btn-primary:hover:not(:disabled) {
-  background-color: #2f5bb8;
-  border-color: #2f5bb8;
+    background-color: #2f5bb8;
+    border-color: #2f5bb8;
 }
 
 .create-bucket-modal .btn-primary:disabled {
-  background-color: #9eb3db;
-  border-color: #9eb3db;
-  cursor: not-allowed;
+    background-color: #9eb3db;
+    border-color: #9eb3db;
+    cursor: not-allowed;
 }
 
 .create-bucket-modal .btn-secondary {
-  background-color: #6c757d;
-  color: white;
-  border: 1px solid #6c757d;
+    background-color: #6c757d;
+    color: white;
+    border: 1px solid #6c757d;
 }
 
 .create-bucket-modal .btn-secondary:hover:not(:disabled) {
-  background-color: #5a6268;
-  border-color: #5a6268;
+    background-color: #5a6268;
+    border-color: #5a6268;
 }
 
 .create-bucket-modal .btn-secondary:disabled {
-  background-color: #a9b0b6;
-  border-color: #a9b0b6;
-  cursor: not-allowed;
+    background-color: #a9b0b6;
+    border-color: #a9b0b6;
+    cursor: not-allowed;
 }
 
 /* Dark Mode */
 @media (prefers-color-scheme: dark) {
-  .create-bucket-overlay {
-    background-color: rgba(0, 0, 0, 0.7);
-  }
+    .create-bucket-overlay {
+        background-color: rgba(0, 0, 0, 0.7);
+    }
 
-  .create-bucket-modal {
-    background-color: #2f2f2f;
-  }
+    .create-bucket-modal {
+        background-color: #2f2f2f;
+    }
 
-  .create-bucket-header {
-    border-bottom-color: #444;
-  }
+    .create-bucket-header {
+        border-bottom-color: #444;
+    }
 
-  .create-bucket-header h3 {
-    color: #f6f6f6;
-  }
+    .create-bucket-header h3 {
+        color: #f6f6f6;
+    }
 
-  .close-button {
-    color: #aaa;
-  }
+    .close-button {
+        color: #aaa;
+    }
 
-  .close-button:hover {
-    background-color: #444;
-    color: #f6f6f6;
-  }
+    .close-button:hover {
+        background-color: #444;
+        color: #f6f6f6;
+    }
 
-  .create-bucket-modal .form-group label {
-    color: #f6f6f6;
-  }
+    .create-bucket-modal .form-group label {
+        color: #f6f6f6;
+    }
 
-  .create-bucket-modal .form-group input,
-  .create-bucket-modal .form-group select {
-    background-color: #1a1a1a;
-    border-color: #555;
-    color: #f6f6f6;
-  }
+    .create-bucket-modal .form-group input,
+    .create-bucket-modal .form-group select {
+        background-color: #1a1a1a;
+        border-color: #555;
+        color: #f6f6f6;
+    }
 
-  .create-bucket-modal .form-group input:focus,
-  .create-bucket-modal .form-group select:focus {
-    border-color: #24c8db;
-    box-shadow: 0 0 0 3px rgba(36, 200, 219, 0.15);
-  }
+    .create-bucket-modal .form-group input:focus,
+    .create-bucket-modal .form-group select:focus {
+        border-color: #24c8db;
+        box-shadow: 0 0 0 3px rgba(36, 200, 219, 0.15);
+    }
 
-  .create-bucket-modal .form-group input:disabled,
-  .create-bucket-modal .form-group select:disabled {
-    background-color: #333;
-  }
+    .create-bucket-modal .form-group input:disabled,
+    .create-bucket-modal .form-group select:disabled {
+        background-color: #333;
+    }
 
-  .field-hint {
-    color: #999;
-  }
+    .field-hint {
+        color: #999;
+    }
 
-  .create-bucket-modal .error-message {
-    color: #ff8888;
-  }
+    .create-bucket-modal .error-message {
+        color: #ff8888;
+    }
 
-  .create-bucket-modal .form-error {
-    background-color: rgba(220, 53, 69, 0.2);
-    color: #ff8888;
-  }
+    .create-bucket-modal .form-error {
+        background-color: rgba(220, 53, 69, 0.2);
+        color: #ff8888;
+    }
 
-  .progress-message {
-    background-color: rgba(36, 200, 219, 0.15);
-    color: #24c8db;
-  }
+    .progress-message {
+        background-color: rgba(36, 200, 219, 0.15);
+        color: #24c8db;
+    }
 
-  .progress-message.success {
-    background-color: rgba(40, 167, 69, 0.2);
-    color: #5cb85c;
-  }
+    .progress-message.success {
+        background-color: rgba(40, 167, 69, 0.2);
+        color: #5cb85c;
+    }
 
-  .create-bucket-modal .spinner {
-    border-color: #444;
-    border-top-color: #24c8db;
-  }
+    .create-bucket-modal .spinner {
+        border-color: #444;
+        border-top-color: #24c8db;
+    }
 
-  .create-bucket-modal .form-actions {
-    border-top-color: #444;
-  }
+    .create-bucket-modal .form-actions {
+        border-top-color: #444;
+    }
 
-  .create-bucket-modal .btn-primary {
-    background-color: #4a7ae8;
-    border-color: #4a7ae8;
-  }
+    .create-bucket-modal .btn-primary {
+        background-color: #4a7ae8;
+        border-color: #4a7ae8;
+    }
 
-  .create-bucket-modal .btn-primary:hover:not(:disabled) {
-    background-color: #396cd8;
-    border-color: #396cd8;
-  }
+    .create-bucket-modal .btn-primary:hover:not(:disabled) {
+        background-color: #396cd8;
+        border-color: #396cd8;
+    }
 
-  .create-bucket-modal .btn-primary:disabled {
-    background-color: #3a5a9e;
-    border-color: #3a5a9e;
-  }
+    .create-bucket-modal .btn-primary:disabled {
+        background-color: #3a5a9e;
+        border-color: #3a5a9e;
+    }
 
-  .create-bucket-modal .btn-secondary {
-    background-color: #555;
-    border-color: #555;
-  }
+    .create-bucket-modal .btn-secondary {
+        background-color: #555;
+        border-color: #555;
+    }
 
-  .create-bucket-modal .btn-secondary:hover:not(:disabled) {
-    background-color: #666;
-    border-color: #666;
-  }
+    .create-bucket-modal .btn-secondary:hover:not(:disabled) {
+        background-color: #666;
+        border-color: #666;
+    }
 
-  .create-bucket-modal .btn-secondary:disabled {
-    background-color: #444;
-    border-color: #444;
-  }
+    .create-bucket-modal .btn-secondary:disabled {
+        background-color: #444;
+        border-color: #444;
+    }
 
-  .create-bucket-modal .field-error input,
-  .create-bucket-modal .field-error select {
-    border-color: #ff8888;
-  }
+    .create-bucket-modal .field-error input,
+    .create-bucket-modal .field-error select {
+        border-color: #ff8888;
+    }
 
-  .create-bucket-modal .field-error input:focus,
-  .create-bucket-modal .field-error select:focus {
-    box-shadow: 0 0 0 3px rgba(255, 136, 136, 0.15);
-  }
+    .create-bucket-modal .field-error input:focus,
+    .create-bucket-modal .field-error select:focus {
+        box-shadow: 0 0 0 3px rgba(255, 136, 136, 0.15);
+    }
 }
