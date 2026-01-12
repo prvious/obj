@@ -88,7 +88,7 @@ export function DeleteBucketDialog({ isOpen, bucket, connectionId, onClose, onDe
             <AlertDialogContent className='max-w-[500px]' data-testid='delete-bucket-dialog'>
                 <AlertDialogHeader>
                     <AlertDialogTitle className='text-destructive'>Delete Bucket</AlertDialogTitle>
-                    <AlertDialogDescription asChild>
+                    <AlertDialogDescription>
                         <div className=''>
                             {/* Warning Banner */}
                             <div className='' data-testid='warning-banner'>

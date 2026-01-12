@@ -64,34 +64,29 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton size='lg' asChild>
+                        <SidebarMenuButton size='lg' className=''>
                             <div className=''>
-                                <div className=''>
-                                    <div className=''>
-                                        <HardDrive className='size-4' />
-                                    </div>
-                                    <div className=''>
-                                        <span className='font-semibold'>Obj</span>
-                                        <span className=''>S3 Storage Manager</span>
-                                    </div>
-                                </div>
-
-                                {/* Connection info + Back button */}
-                                {connection && (
-                                    <div className=''>
-                                        <div className=''>
-                                            <span className=''>{connection.name}</span>
-                                            <span className=''>{connection.provider}</span>
-                                        </div>
-                                        <Link to='/'>
-                                            <Button variant='ghost' size='sm' className=''>
-                                                <ArrowLeft className='size-3' />
-                                            </Button>
-                                        </Link>
-                                    </div>
-                                )}
+                                <HardDrive className='size-4' />
+                            </div>
+                            <div className=''>
+                                <span className='font-semibold'>Obj</span>
+                                <span className=''>S3 Storage Manager</span>
                             </div>
                         </SidebarMenuButton>
+                        {/* Connection info + Back button */}
+                        {connection && (
+                            <div className=''>
+                                <div className=''>
+                                    <span className=''>{connection.name}</span>
+                                    <span className=''>{connection.provider}</span>
+                                </div>
+                                <Link to='/'>
+                                    <Button variant='ghost' size='sm' className=''>
+                                        <ArrowLeft className='size-3' />
+                                    </Button>
+                                </Link>
+                            </div>
+                        )}
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarHeader>
@@ -154,18 +149,18 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                     const isActive = currentBucketName === bucket.name;
                                     return (
                                         <SidebarMenuItem key={bucket.name}>
-                                            <SidebarMenuButton asChild isActive={isActive} tooltip={bucket.name}>
-                                                <Link
-                                                    to='/$connectionId/buckets/$bucketName'
-                                                    params={{
-                                                        connectionId: connectionId!,
-                                                        bucketName: bucket.name,
-                                                    }}
-                                                >
+                                            <Link
+                                                to='/$connectionId/buckets/$bucketName'
+                                                params={{
+                                                    connectionId: connectionId!,
+                                                    bucketName: bucket.name,
+                                                }}
+                                            >
+                                                <SidebarMenuButton isActive={isActive} tooltip={bucket.name}>
                                                     <FolderOpen className='size-4' />
                                                     <span className='truncate'>{bucket.name}</span>
-                                                </Link>
-                                            </SidebarMenuButton>
+                                                </SidebarMenuButton>
+                                            </Link>
                                         </SidebarMenuItem>
                                     );
                                 })}
@@ -179,20 +174,18 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <SidebarFooter>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton asChild tooltip='Settings'>
-                            <button
-                                type='button'
-                                onClick={() => {
-                                    // Settings functionality can be added later
-                                    console.log('Settings clicked');
-                                    toast.info('Settings', {
-                                        description: 'Settings panel coming soon',
-                                    });
-                                }}
-                            >
-                                <Settings className='size-4' />
-                                <span>Settings</span>
-                            </button>
+                        <SidebarMenuButton
+                            tooltip='Settings'
+                            onClick={() => {
+                                // Settings functionality can be added later
+                                console.log('Settings clicked');
+                                toast.info('Settings', {
+                                    description: 'Settings panel coming soon',
+                                });
+                            }}
+                        >
+                            <Settings className='size-4' />
+                            <span>Settings</span>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>

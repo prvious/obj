@@ -12,7 +12,6 @@ import {
     AlertDialogCancel,
     AlertDialogAction,
 } from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
 
 interface DeleteObjectsDialogProps {
     isOpen: boolean;
@@ -109,7 +108,7 @@ export function DeleteObjectsDialog({ isOpen, objects, bucketName, connectionId,
             <AlertDialogContent className='' data-testid='delete-objects-dialog'>
                 <AlertDialogHeader>
                     <AlertDialogTitle className='text-destructive'>Delete {isSingleObject ? 'Object' : 'Objects'}</AlertDialogTitle>
-                    <AlertDialogDescription asChild>
+                    <AlertDialogDescription>
                         <div className='space-y-4'>
                             {/* Warning Banner */}
                             <div className='' data-testid='warning-banner'>
@@ -198,21 +197,16 @@ export function DeleteObjectsDialog({ isOpen, objects, bucketName, connectionId,
                 </AlertDialogHeader>
 
                 <AlertDialogFooter className=''>
-                    <AlertDialogCancel asChild>
-                        <Button type='button' variant='secondary' onClick={handleClose} disabled={isDeleting} data-testid='cancel-btn'>
-                            Cancel
-                        </Button>
+                    <AlertDialogCancel variant='secondary' onClick={handleClose} disabled={isDeleting} data-testid='cancel-btn'>
+                        Cancel
                     </AlertDialogCancel>
-                    <AlertDialogAction asChild>
-                        <Button
-                            type='button'
-                            variant='destructive'
-                            onClick={handleSubmit}
-                            disabled={isDeleting || deleteResult?.deletedCount === objectCount}
-                            data-testid='delete-objects-btn'
-                        >
-                            {isDeleting ? 'Deleting...' : `Delete ${isSingleObject ? 'Object' : `${objectCount} Objects`}`}
-                        </Button>
+                    <AlertDialogAction
+                        variant='destructive'
+                        onClick={handleSubmit}
+                        disabled={isDeleting || deleteResult?.deletedCount === objectCount}
+                        data-testid='delete-objects-btn'
+                    >
+                        {isDeleting ? 'Deleting...' : `Delete ${isSingleObject ? 'Object' : `${objectCount} Objects`}`}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

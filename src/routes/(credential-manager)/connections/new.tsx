@@ -5,14 +5,13 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
 import { PROVIDER_CONFIG, getProviderLogo } from '@/config/providers';
 import { useCreateConnection } from '@/hooks/queries';
 import { connectionFormSchema, getDefaultFormValues } from '@/lib/validation/connection-schema';
 import type { CreateConnectionInput, S3Provider } from '@/types/connection';
-import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldSet } from '@/components/ui/field';
+import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldSeparator, FieldSet } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 
@@ -91,83 +90,81 @@ function NewConnectionPage() {
     const providers = Object.entries(PROVIDER_CONFIG) as [S3Provider, (typeof PROVIDER_CONFIG)[S3Provider]][];
 
     return (
-        <div className='flex min-h-screen flex-col items-center justify-center gap-6 bg-accent py-12 sm:px-6 lg:px-8'>
-            {/* Page Header */}
-            <div className='flex flex-col items-center gap-3 text-center'>
-                <div className='flex size-14 items-center justify-center rounded-xl border'>
-                    <Database className='size-8' />
+        <div className='flex min-h-svh w-full items-center justify-center bg-muted p-6 md:p-10'>
+            <div className='flex w-full max-w-md flex-col items-center justify-center gap-6'>
+                <div className='flex flex-col items-center gap-3 text-center'>
+                    <div className='flex size-14 items-center justify-center rounded-xl border'>
+                        <Database className='size-8' />
+                    </div>
+                    <div className='flex flex-col gap-2'>
+                        <h1 className='text-2xl font-bold tracking-tight text-foreground'>Data Sources</h1>
+                        <p className='text-sm text-muted-foreground'>Configure your object storage connection securely.</p>
+                    </div>
                 </div>
-                <div className='space-y-1'>
-                    <h1 className='text-2xl font-bold tracking-tight text-foreground'>Data Sources</h1>
-                    <p className='text-sm text-muted-foreground'>Configure your object storage connection securely.</p>
-                </div>
-            </div>
 
-            {/* Main Card */}
-            <div className='w-full max-w-2xl'>
-                <Card className='shadow-none'>
-                    <form
-                        onSubmit={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            form.handleSubmit();
-                        }}
-                    >
-                        <CardHeader>
-                            <CardTitle className='text-xl font-semibold'>Configure S3</CardTitle>
-                            <CardDescription className='flex w-full'>
-                                <span>Enter the credentials to authenticate with your storage provider.</span>
-                                <Badge variant='secondary' className='ml-auto'>
-                                    New Connection
-                                </Badge>
-                            </CardDescription>
-                        </CardHeader>
+                {/* Main Card */}
+                <div className='w-full'>
+                    <Card>
+                        <form
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                form.handleSubmit();
+                            }}
+                        >
+                            <CardHeader className='flex flex-col gap-3'>
+                                <CardTitle className='text-center text-lg'>Configure S3</CardTitle>
+                                <CardDescription className='flex w-full'>Enter the credentials to authenticate with your storage provider.</CardDescription>
+                            </CardHeader>
 
-                        <CardContent>
-                            <Tabs defaultValue='essential' className='w-full'>
-                                <TabsList className='grid w-full grid-cols-2 bg-muted [--radius:9999px]'>
-                                    <TabsTrigger value='essential' className='data-[state=active]:bg-background data-[state=active]:shadow-sm'>
-                                        General & Credentials
-                                    </TabsTrigger>
-                                    <TabsTrigger value='advanced' className='data-[state=active]:bg-background data-[state=active]:shadow-sm'>
-                                        Advanced Settings
-                                    </TabsTrigger>
-                                </TabsList>
+                            <CardContent className='mt-3 flex flex-col gap-6'>
+                                <Tabs defaultValue='essential' className='w-full'>
+                                    <TabsList className='grid w-full grid-cols-2 bg-muted'>
+                                        <TabsTrigger value='essential' className='data-[state=active]:bg-background data-[state=active]:shadow-sm'>
+                                            General & Credentials
+                                        </TabsTrigger>
+                                        <TabsTrigger value='advanced' className='data-[state=active]:bg-background data-[state=active]:shadow-sm'>
+                                            Advanced Settings
+                                        </TabsTrigger>
+                                    </TabsList>
 
-                                <TabsContent value='essential' className='mt-6 [--radius:9999px]'>
-                                    <FieldSet>
-                                        <FieldGroup>
-                                            {/* Connection Name */}
-                                            <form.Field
-                                                name='name'
-                                                validators={{
-                                                    onChange: connectionFormSchema.shape.name,
-                                                }}
-                                            >
-                                                {(field) => (
-                                                    <Field>
-                                                        <FieldLabel htmlFor={field.name}>Connection Name</FieldLabel>
-                                                        <InputGroup>
-                                                            <InputGroupInput
-                                                                id={field.name}
-                                                                name={field.name}
-                                                                value={field.state.value}
-                                                                onBlur={field.handleBlur}
-                                                                onChange={(e) => field.handleChange(e.target.value)}
-                                                                placeholder='e.g., Production Assets'
-                                                                className='focus-visible:ring-offset-0'
-                                                            />
-                                                            <InputGroupAddon>
-                                                                <HardDrive className='size-3' />
-                                                            </InputGroupAddon>
-                                                        </InputGroup>
-                                                        <FieldDescription>A friendly name to identify this storage bucket.</FieldDescription>
-                                                        {field.state.meta.errors.length > 0 && <FieldError>{field.state.meta.errors[0]?.message}</FieldError>}
-                                                    </Field>
-                                                )}
-                                            </form.Field>
+                                    <TabsContent value='essential' className='mt-3'>
+                                        <FieldSet>
+                                            <FieldGroup>
+                                                {/* Connection Name */}
+                                                <form.Field
+                                                    name='name'
+                                                    validators={{
+                                                        onChange: connectionFormSchema.shape.name,
+                                                    }}
+                                                >
+                                                    {(field) => (
+                                                        <Field>
+                                                            <FieldLabel htmlFor={field.name}>Connection Name</FieldLabel>
+                                                            <InputGroup>
+                                                                <InputGroupInput
+                                                                    aria-invalid={field.state.meta.errors.length > 0 ? true : false}
+                                                                    id={field.name}
+                                                                    name={field.name}
+                                                                    value={field.state.value}
+                                                                    onBlur={field.handleBlur}
+                                                                    onChange={(e) => field.handleChange(e.target.value)}
+                                                                    placeholder='e.g., Production Assets'
+                                                                />
+                                                                <InputGroupAddon>
+                                                                    <HardDrive className='size-3' />
+                                                                </InputGroupAddon>
+                                                            </InputGroup>
+                                                            {field.state.meta.errors.length > 0 ? (
+                                                                <FieldError>{field.state.meta.errors[0]?.message}</FieldError>
+                                                            ) : (
+                                                                <FieldDescription>A friendly name to identify this storage bucket.</FieldDescription>
+                                                            )}
+                                                        </Field>
+                                                    )}
+                                                </form.Field>
 
-                                            <div className='grid gap-6 sm:grid-cols-2'>
+                                                {/* <div className='grid gap-6 sm:grid-cols-2'> */}
                                                 {/* Provider Select */}
                                                 <form.Field
                                                     name='provider'
@@ -176,16 +173,18 @@ function NewConnectionPage() {
                                                     }}
                                                 >
                                                     {(field) => (
-                                                        <Field aria-invalid='true'>
+                                                        <Field>
                                                             <FieldLabel htmlFor={field.name}>S3 Provider</FieldLabel>
                                                             <Select
                                                                 value={field.state.value}
-                                                                onValueChange={(value: S3Provider) => handleProviderChange(value)}
+                                                                onValueChange={(value) => {
+                                                                    if (value) handleProviderChange(value as S3Provider);
+                                                                }}
                                                             >
-                                                                <SelectTrigger id={field.name}>
-                                                                    <SelectValue placeholder='Select provider' />
+                                                                <SelectTrigger id={field.name} aria-invalid={field.state.meta.errors.length > 0 ? true : false}>
+                                                                    <SelectValue>{renderProvider}</SelectValue>
                                                                 </SelectTrigger>
-                                                                <SelectContent position='item-aligned'>
+                                                                <SelectContent>
                                                                     {providers.map(([providerKey, config]) => (
                                                                         <SelectItem key={providerKey} value={providerKey}>
                                                                             <div className='flex items-center gap-2'>
@@ -219,11 +218,22 @@ function NewConnectionPage() {
                                                     {(field) => (
                                                         <Field>
                                                             <FieldLabel htmlFor={field.name}>Region</FieldLabel>
-                                                            <Select value={field.state.value} onValueChange={(value) => field.handleChange(value)}>
-                                                                <SelectTrigger id={field.name}>
-                                                                    <SelectValue placeholder='Select a region...' />
+                                                            <Select
+                                                                value={field.state.value}
+                                                                onValueChange={(value) => {
+                                                                    if (value) field.handleChange(value);
+                                                                }}
+                                                            >
+                                                                <SelectTrigger id={field.name} aria-invalid={field.state.meta.errors.length > 0 ? true : false}>
+                                                                    <SelectValue>
+                                                                        {(value: (typeof COMMON_REGIONS)[number]['value'] | null) =>
+                                                                            value
+                                                                                ? COMMON_REGIONS.find((region) => region.value === value)!.label
+                                                                                : 'Select a region...'
+                                                                        }
+                                                                    </SelectValue>
                                                                 </SelectTrigger>
-                                                                <SelectContent position='item-aligned'>
+                                                                <SelectContent>
                                                                     {COMMON_REGIONS.map((region) => (
                                                                         <SelectItem key={region.value} value={region.value}>
                                                                             {region.label}
@@ -237,127 +247,127 @@ function NewConnectionPage() {
                                                         </Field>
                                                     )}
                                                 </form.Field>
-                                            </div>
+                                                {/* </div> */}
 
-                                            <div className='relative py-1'>
-                                                <div className='absolute inset-0 flex items-center'>
-                                                    <span className='w-full border-t' />
-                                                </div>
-                                                <div className='relative flex justify-center text-xs'>
-                                                    <span className='bg-accent px-2 text-muted-foreground'>Security Credentials</span>
-                                                </div>
-                                            </div>
+                                                <FieldSeparator className='*:data-[slot=field-separator-content]:bg-card'>Security Credentials</FieldSeparator>
 
-                                            {/* Access Key */}
-                                            <form.Field
-                                                name='accessKey'
-                                                validators={{
-                                                    onChange: connectionFormSchema.shape.accessKey,
-                                                }}
-                                            >
-                                                {(field) => (
-                                                    <Field>
-                                                        <FieldLabel htmlFor={field.name}>Access Key ID</FieldLabel>
-                                                        <InputGroup>
-                                                            <InputGroupInput
-                                                                id={field.name}
-                                                                name={field.name}
-                                                                value={field.state.value}
-                                                                onBlur={field.handleBlur}
-                                                                onChange={(e) => field.handleChange(e.target.value)}
-                                                                placeholder='AKIA...'
-                                                                autoComplete='username'
-                                                                className='focus-visible:ring-offset-0'
-                                                            />
-                                                            <InputGroupAddon>
-                                                                <Key className='size-3' />
-                                                            </InputGroupAddon>
-                                                        </InputGroup>
-                                                        {field.state.meta.errors.length > 0 && <FieldError>{field.state.meta.errors[0]?.message}</FieldError>}
-                                                    </Field>
-                                                )}
-                                            </form.Field>
+                                                {/* Access Key */}
+                                                <form.Field
+                                                    name='accessKey'
+                                                    validators={{
+                                                        onChange: connectionFormSchema.shape.accessKey,
+                                                    }}
+                                                >
+                                                    {(field) => (
+                                                        <Field>
+                                                            <FieldLabel htmlFor={field.name}>Access Key ID</FieldLabel>
+                                                            <InputGroup>
+                                                                <InputGroupInput
+                                                                    id={field.name}
+                                                                    name={field.name}
+                                                                    value={field.state.value}
+                                                                    onBlur={field.handleBlur}
+                                                                    onChange={(e) => field.handleChange(e.target.value)}
+                                                                    aria-invalid={field.state.meta.errors.length > 0 ? true : false}
+                                                                    placeholder='AKIA...'
+                                                                    autoComplete='username'
+                                                                />
+                                                                <InputGroupAddon>
+                                                                    <Key className='size-3' />
+                                                                </InputGroupAddon>
+                                                            </InputGroup>
+                                                            {field.state.meta.errors.length > 0 && (
+                                                                <FieldError>{field.state.meta.errors[0]?.message}</FieldError>
+                                                            )}
+                                                        </Field>
+                                                    )}
+                                                </form.Field>
 
-                                            {/* Secret Key */}
-                                            <form.Field
-                                                name='secretKey'
-                                                validators={{
-                                                    onChange: connectionFormSchema.shape.secretKey,
-                                                }}
-                                            >
-                                                {(field) => (
-                                                    <Field className='space-y-2'>
-                                                        <FieldLabel htmlFor={field.name}>Secret Access Key</FieldLabel>
-                                                        <InputGroup>
-                                                            <InputGroupInput
-                                                                id={field.name}
-                                                                name={field.name}
-                                                                type={showSecret ? 'text' : 'password'}
-                                                                value={field.state.value}
-                                                                onBlur={field.handleBlur}
-                                                                onChange={(e) => field.handleChange(e.target.value)}
-                                                                placeholder='••••••••••••••••••••••••'
-                                                                autoComplete='current-password'
-                                                                className='focus-visible:ring-offset-0'
-                                                            />
-                                                            <InputGroupAddon>
-                                                                <Shield className='size-3' />
-                                                            </InputGroupAddon>
-                                                            <InputGroupAddon align='inline-end'>
-                                                                <InputGroupButton size='icon-xs' onClick={() => setShowSecret(!showSecret)}>
-                                                                    {showSecret ? <EyeOff /> : <Eye />}
-                                                                </InputGroupButton>
-                                                            </InputGroupAddon>
-                                                        </InputGroup>
-                                                        {field.state.meta.errors.length > 0 && <FieldError>{field.state.meta.errors[0]?.message}</FieldError>}
-                                                    </Field>
-                                                )}
-                                            </form.Field>
-                                        </FieldGroup>
-                                    </FieldSet>
-                                </TabsContent>
+                                                {/* Secret Key */}
+                                                <form.Field
+                                                    name='secretKey'
+                                                    validators={{
+                                                        onChange: connectionFormSchema.shape.secretKey,
+                                                    }}
+                                                >
+                                                    {(field) => (
+                                                        <Field>
+                                                            <FieldLabel htmlFor={field.name}>Secret Access Key</FieldLabel>
+                                                            <InputGroup>
+                                                                <InputGroupInput
+                                                                    id={field.name}
+                                                                    name={field.name}
+                                                                    type={showSecret ? 'text' : 'password'}
+                                                                    value={field.state.value}
+                                                                    onBlur={field.handleBlur}
+                                                                    onChange={(e) => field.handleChange(e.target.value)}
+                                                                    placeholder='••••••••••••••••••••••••'
+                                                                    autoComplete='current-password'
+                                                                    aria-invalid={field.state.meta.errors.length > 0 ? true : false}
+                                                                />
+                                                                <InputGroupAddon>
+                                                                    <Shield className='size-3' />
+                                                                </InputGroupAddon>
+                                                                <InputGroupAddon align='inline-end'>
+                                                                    <InputGroupButton size='icon-xs' onClick={() => setShowSecret(!showSecret)}>
+                                                                        {showSecret ? <EyeOff /> : <Eye />}
+                                                                    </InputGroupButton>
+                                                                </InputGroupAddon>
+                                                            </InputGroup>
+                                                            {field.state.meta.errors.length > 0 && (
+                                                                <FieldError>{field.state.meta.errors[0]?.message}</FieldError>
+                                                            )}
+                                                        </Field>
+                                                    )}
+                                                </form.Field>
+                                            </FieldGroup>
+                                        </FieldSet>
+                                    </TabsContent>
 
-                                <TabsContent value='advanced' className='mt-8'>
-                                    <FieldSet>
-                                        <FieldGroup>
-                                            {/* Endpoint URL */}
-                                            <form.Field
-                                                name='endpoint'
-                                                validators={{
-                                                    onChange: connectionFormSchema.shape.endpoint,
-                                                }}
-                                            >
-                                                {(field) => (
-                                                    <Field className='[--radius:9999px]'>
-                                                        <FieldLabel htmlFor={field.name}>Endpoint URL</FieldLabel>
-                                                        <InputGroup>
-                                                            <InputGroupInput
-                                                                id={field.name}
-                                                                name={field.name}
-                                                                value={field.state.value}
-                                                                onBlur={field.handleBlur}
-                                                                onChange={(e) => field.handleChange(e.target.value)}
-                                                                placeholder='https://s3.amazonaws.com'
-                                                                type='url'
-                                                                className='focus-visible:ring-offset-0'
-                                                            />
-                                                            <InputGroupAddon>
-                                                                <LinkIcon className='size-3' />
-                                                            </InputGroupAddon>
-                                                        </InputGroup>
-                                                        <p className='text-[0.8rem] text-muted-foreground'>
-                                                            The fully qualified URL for your S3-compatible service endpoint.
-                                                        </p>
-                                                        {field.state.meta.errors.length > 0 && <FieldError>{field.state.meta.errors[0]?.message}</FieldError>}
-                                                    </Field>
-                                                )}
-                                            </form.Field>
+                                    <TabsContent value='advanced' className='mt-3'>
+                                        <FieldSet>
+                                            <FieldGroup>
+                                                {/* Endpoint URL */}
+                                                <form.Field
+                                                    name='endpoint'
+                                                    validators={{
+                                                        onChange: connectionFormSchema.shape.endpoint,
+                                                    }}
+                                                >
+                                                    {(field) => (
+                                                        <Field>
+                                                            <FieldLabel htmlFor={field.name}>Endpoint URL</FieldLabel>
+                                                            <InputGroup>
+                                                                <InputGroupInput
+                                                                    id={field.name}
+                                                                    name={field.name}
+                                                                    value={field.state.value}
+                                                                    onBlur={field.handleBlur}
+                                                                    onChange={(e) => field.handleChange(e.target.value)}
+                                                                    placeholder='https://s3.amazonaws.com'
+                                                                    aria-invalid={field.state.meta.errors.length > 0 ? true : false}
+                                                                />
+                                                                <InputGroupAddon>
+                                                                    <LinkIcon className='size-3' />
+                                                                </InputGroupAddon>
+                                                            </InputGroup>
+                                                            <p className='text-[0.8rem] text-muted-foreground'>
+                                                                The fully qualified URL for your S3-compatible service endpoint.
+                                                            </p>
+                                                            {field.state.meta.errors.length > 0 && (
+                                                                <FieldError>{field.state.meta.errors[0]?.message}</FieldError>
+                                                            )}
+                                                        </Field>
+                                                    )}
+                                                </form.Field>
 
-                                            {/* Path Style Checkbox */}
-                                            <form.Field name='pathStyle'>
-                                                {(field) => (
-                                                    <FieldGroup className='flex flex-row items-start space-x-3 rounded-lg border bg-muted/20 p-4 shadow-sm'>
-                                                        <Field orientation='horizontal'>
+                                                {/* Path Style Checkbox */}
+                                                <form.Field name='pathStyle'>
+                                                    {(field) => (
+                                                        <Field
+                                                            orientation='horizontal'
+                                                            className='mt-2 flex flex-row items-start space-x-3 rounded-lg border bg-muted/20 p-4'
+                                                        >
                                                             <FieldContent>
                                                                 <FieldLabel htmlFor={field.name}>Use path-style URLs</FieldLabel>
                                                                 <FieldDescription>
@@ -371,37 +381,52 @@ function NewConnectionPage() {
                                                                 onCheckedChange={(checked) => field.handleChange(checked === true)}
                                                             />
                                                         </Field>
-                                                    </FieldGroup>
-                                                )}
-                                            </form.Field>
-                                        </FieldGroup>
-                                    </FieldSet>
-                                </TabsContent>
-                            </Tabs>
-                        </CardContent>
+                                                    )}
+                                                </form.Field>
+                                            </FieldGroup>
+                                        </FieldSet>
+                                    </TabsContent>
+                                </Tabs>
 
-                        <CardFooter className='flex items-center justify-between border-t bg-muted/10 px-6 py-4'>
-                            <Button type='button' variant='ghost' onClick={handleCancel} className='text-muted-foreground hover:text-foreground'>
-                                Cancel
-                            </Button>
-                            <Button type='submit' disabled={createMutation.isPending} className='min-w-35 gap-2'>
-                                {createMutation.isPending ? (
-                                    'Saving...'
-                                ) : (
-                                    <>
-                                        <LinkIcon />
-                                        Save Connection
-                                    </>
-                                )}
-                            </Button>
-                        </CardFooter>
-                    </form>
-                </Card>
+                                <FieldGroup>
+                                    <Field className='grid grid-cols-2 gap-4'>
+                                        <Button type='button' variant='ghost' onClick={handleCancel} className='text-muted-foreground hover:text-foreground'>
+                                            Cancel
+                                        </Button>
 
-                <div className='mt-8 text-center'>
-                    <p className='text-xs text-muted-foreground'>Protected by 256-bit SSL encryption.</p>
+                                        <Button type='submit' disabled={createMutation.isPending} className='min-w-35 gap-2'>
+                                            {createMutation.isPending ? (
+                                                'Saving...'
+                                            ) : (
+                                                <>
+                                                    <LinkIcon />
+                                                    Save Connection
+                                                </>
+                                            )}
+                                        </Button>
+                                    </Field>
+                                </FieldGroup>
+                            </CardContent>
+                        </form>
+                    </Card>
+
+                    <div className='mt-8 text-center'>
+                        <p className='text-xs text-muted-foreground'>Protected by Argon2 encryption.</p>
+                    </div>
                 </div>
             </div>
         </div>
     );
+
+    function renderProvider(value: S3Provider | null) {
+        if (!value) return 'Select provider...';
+        const config = PROVIDER_CONFIG[value];
+        const logo = getProviderLogo(value);
+        return (
+            <div className='flex items-center gap-2'>
+                {logo && <img src={logo} alt={config.label} className='size-4 object-contain' />}
+                <span>{config.label}</span>
+            </div>
+        );
+    }
 }

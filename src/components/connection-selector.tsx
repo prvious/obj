@@ -47,8 +47,8 @@ export function ConnectionSelector({ connections, activeConnection, onConnection
         }));
     }, [connections]);
 
-    const handleSelectionChange = (selectedId: string) => {
-        if (selectedId === '') {
+    const handleSelectionChange = (selectedId: string | null) => {
+        if (!selectedId || selectedId === '') {
             onConnectionChange(null);
         } else {
             const selectedConnection = connections.find((conn) => conn.id === selectedId);
@@ -74,7 +74,7 @@ export function ConnectionSelector({ connections, activeConnection, onConnection
             <div className=''>
                 <Select value={activeConnection?.id || ''} onValueChange={handleSelectionChange} disabled={disabled || connections.length === 0}>
                     <SelectTrigger className='' aria-label='Select S3 connection' data-testid='connection-selector-dropdown'>
-                        <SelectValue placeholder={connections.length === 0 ? 'No connections available' : 'Select a connection...'} />
+                        <SelectValue>{connections.length === 0 ? 'No connections available' : 'Select a connection...'}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                         {connectionOptions.map((option) => (

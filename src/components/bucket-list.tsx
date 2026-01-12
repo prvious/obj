@@ -186,12 +186,12 @@ export function BucketList({ buckets, loading = false, error = null, connectionI
                                 onValueChange={(value) =>
                                     setFilterConfig((prev) => ({
                                         ...prev,
-                                        region: value === 'all' ? undefined : value,
+                                        region: value === 'all' || !value ? undefined : value,
                                     }))
                                 }
                             >
                                 <SelectTrigger className='w-[180px]' aria-label='Filter by region'>
-                                    <SelectValue placeholder='All regions' />
+                                    <SelectValue>All regions</SelectValue>
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value='all'>All regions</SelectItem>
@@ -206,7 +206,8 @@ export function BucketList({ buckets, loading = false, error = null, connectionI
 
                         <Select
                             value={`${sortConfig.field}-${sortConfig.direction}`}
-                            onValueChange={(value: string) => {
+                            onValueChange={(value) => {
+                                if (!value) return;
                                 const [field, direction] = value.split('-') as [BucketSortConfig['field'], 'asc' | 'desc'];
                                 setSortConfig({ field, direction });
                             }}

@@ -239,6 +239,7 @@ export function CreateBucketDialog({ isOpen, connectionId, onClose, onCreateBuck
                         <Select
                             value={formData.region}
                             onValueChange={(value) => {
+                                if (!value) return;
                                 setFormData((prev) => ({ ...prev, region: value }));
                                 if (errors.region) {
                                     setErrors((prev) => ({ ...prev, region: undefined }));
