@@ -3,11 +3,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { Eye, EyeOff, Database, Key, Shield, HardDrive, Link as LinkIcon } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
-
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -16,11 +12,9 @@ import { PROVIDER_CONFIG, getProviderLogo } from '@/config/providers';
 import { useCreateConnection } from '@/hooks/queries';
 import { connectionFormSchema, getDefaultFormValues } from '@/lib/validation/connection-schema';
 import type { CreateConnectionInput, S3Provider } from '@/types/connection';
-import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, FieldSet, FieldTitle } from '@/components/ui/field';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldSet } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
-import { Separator } from '@/components/ui/separator';
 
 export const Route = createFileRoute('/(credential-manager)/connections/new')({
     component: NewConnectionPage,
@@ -97,11 +91,11 @@ function NewConnectionPage() {
     const providers = Object.entries(PROVIDER_CONFIG) as [S3Provider, (typeof PROVIDER_CONFIG)[S3Provider]][];
 
     return (
-        <div className='flex min-h-screen flex-col items-center py-12 sm:px-6 lg:px-8 bg-accent justify-center'>
+        <div className='flex min-h-screen flex-col items-center justify-center py-12 sm:px-6 lg:px-8 gap-6 bg-accent'>
             {/* Page Header */}
-            <div className='mb-8 flex flex-col items-center space-y-4 text-center'>
-                <div className='flex h-12 w-12 items-center justify-center rounded-xl border bg-background shadow-sm'>
-                    <Database className='h-6 w-6 text-foreground' />
+            <div className='flex flex-col items-center gap-3 text-center'>
+                <div className='flex size-14 items-center justify-center rounded-xl border'>
+                    <Database className='size-8' />
                 </div>
                 <div className='space-y-1'>
                     <h1 className='text-2xl font-bold tracking-tight text-foreground'>Data Sources</h1>
@@ -119,9 +113,9 @@ function NewConnectionPage() {
                             form.handleSubmit();
                         }}
                     >
-                        <CardHeader className=''>
+                        <CardHeader>
                             <CardTitle className='text-xl font-semibold'>Configure S3</CardTitle>
-                            <CardDescription className='w-full flex'>
+                            <CardDescription className='flex w-full'>
                                 <span>Enter the credentials to authenticate with your storage provider.</span>
                                 <Badge variant='secondary' className='ml-auto'>
                                     New Connection
@@ -130,8 +124,8 @@ function NewConnectionPage() {
                         </CardHeader>
 
                         <CardContent>
-                            <Tabs defaultValue='advanced' className='w-full'>
-                                <TabsList className='w-full bg-muted grid grid-cols-2 [--radius:9999px]'>
+                            <Tabs defaultValue='essential' className='w-full'>
+                                <TabsList className='grid w-full grid-cols-2 bg-muted [--radius:9999px]'>
                                     <TabsTrigger value='essential' className='data-[state=active]:bg-background data-[state=active]:shadow-sm'>
                                         General & Credentials
                                     </TabsTrigger>
@@ -140,7 +134,7 @@ function NewConnectionPage() {
                                     </TabsTrigger>
                                 </TabsList>
 
-                                <TabsContent value='essential' className='[--radius:9999px]'>
+                                <TabsContent value='essential' className='[--radius:9999px] mt-6'>
                                     <FieldSet>
                                         <FieldGroup>
                                             {/* Connection Name */}
@@ -161,15 +155,14 @@ function NewConnectionPage() {
                                                                 onBlur={field.handleBlur}
                                                                 onChange={(e) => field.handleChange(e.target.value)}
                                                                 placeholder='e.g., Production Assets'
+                                                                className='focus-visible:ring-offset-0'
                                                             />
                                                             <InputGroupAddon>
                                                                 <HardDrive className='size-3' />
                                                             </InputGroupAddon>
                                                         </InputGroup>
                                                         <FieldDescription>A friendly name to identify this storage bucket.</FieldDescription>
-                                                        {field.state.meta.errors.length > 0 && (
-                                                            <p className='text-sm font-medium text-destructive'>{field.state.meta.errors.join(', ')}</p>
-                                                        )}
+                                                        {field.state.meta.errors.length > 0 && <FieldError>{field.state.meta.errors[0]?.message}</FieldError>}
                                                     </Field>
                                                 )}
                                             </form.Field>
@@ -183,7 +176,7 @@ function NewConnectionPage() {
                                                     }}
                                                 >
                                                     {(field) => (
-                                                        <Field>
+                                                        <Field aria-invalid='true'>
                                                             <FieldLabel htmlFor={field.name}>S3 Provider</FieldLabel>
                                                             <Select
                                                                 value={field.state.value}
@@ -192,7 +185,7 @@ function NewConnectionPage() {
                                                                 <SelectTrigger id={field.name}>
                                                                     <SelectValue placeholder='Select provider' />
                                                                 </SelectTrigger>
-                                                                <SelectContent>
+                                                                <SelectContent position='item-aligned'>
                                                                     {providers.map(([providerKey, config]) => (
                                                                         <SelectItem key={providerKey} value={providerKey}>
                                                                             <div className='flex items-center gap-2'>
@@ -210,7 +203,7 @@ function NewConnectionPage() {
                                                                 </SelectContent>
                                                             </Select>
                                                             {field.state.meta.errors.length > 0 && (
-                                                                <p className='text-sm font-medium text-destructive'>{field.state.meta.errors.join(', ')}</p>
+                                                                <FieldError>{field.state.meta.errors[0]?.message}</FieldError>
                                                             )}
                                                         </Field>
                                                     )}
@@ -230,7 +223,7 @@ function NewConnectionPage() {
                                                                 <SelectTrigger id={field.name}>
                                                                     <SelectValue placeholder='Select a region...' />
                                                                 </SelectTrigger>
-                                                                <SelectContent>
+                                                                <SelectContent position='item-aligned'>
                                                                     {COMMON_REGIONS.map((region) => (
                                                                         <SelectItem key={region.value} value={region.value}>
                                                                             {region.label}
@@ -239,7 +232,7 @@ function NewConnectionPage() {
                                                                 </SelectContent>
                                                             </Select>
                                                             {field.state.meta.errors.length > 0 && (
-                                                                <p className='text-sm font-medium text-destructive'>{field.state.meta.errors.join(', ')}</p>
+                                                                <FieldError>{field.state.meta.errors[0]?.message}</FieldError>
                                                             )}
                                                         </Field>
                                                     )}
@@ -251,7 +244,7 @@ function NewConnectionPage() {
                                                     <span className='w-full border-t' />
                                                 </div>
                                                 <div className='relative flex justify-center text-xs'>
-                                                    <span className='bg-background px-2 text-muted-foreground'>Security Credentials</span>
+                                                    <span className='bg-accent px-2 text-muted-foreground'>Security Credentials</span>
                                                 </div>
                                             </div>
 
@@ -274,14 +267,13 @@ function NewConnectionPage() {
                                                                 onChange={(e) => field.handleChange(e.target.value)}
                                                                 placeholder='AKIA...'
                                                                 autoComplete='username'
+                                                                className='focus-visible:ring-offset-0'
                                                             />
                                                             <InputGroupAddon>
                                                                 <Key className='size-3' />
                                                             </InputGroupAddon>
                                                         </InputGroup>
-                                                        {field.state.meta.errors.length > 0 && (
-                                                            <p className='text-sm font-medium text-destructive'>{field.state.meta.errors.join(', ')}</p>
-                                                        )}
+                                                        {field.state.meta.errors.length > 0 && <FieldError>{field.state.meta.errors[0]?.message}</FieldError>}
                                                     </Field>
                                                 )}
                                             </form.Field>
@@ -305,25 +297,19 @@ function NewConnectionPage() {
                                                                 onBlur={field.handleBlur}
                                                                 onChange={(e) => field.handleChange(e.target.value)}
                                                                 placeholder='••••••••••••••••••••••••'
-                                                                className='pl-9 pr-10 font-mono'
                                                                 autoComplete='current-password'
+                                                                className='focus-visible:ring-offset-0'
                                                             />
                                                             <InputGroupAddon>
                                                                 <Shield className='size-3' />
                                                             </InputGroupAddon>
                                                             <InputGroupAddon align='inline-end'>
                                                                 <InputGroupButton size='icon-xs' onClick={() => setShowSecret(!showSecret)}>
-                                                                    {showSecret ? (
-                                                                        <EyeOff className='h-4 w-4 text-muted-foreground' />
-                                                                    ) : (
-                                                                        <Eye className='h-4 w-4 text-muted-foreground' />
-                                                                    )}
+                                                                    {showSecret ? <EyeOff /> : <Eye />}
                                                                 </InputGroupButton>
                                                             </InputGroupAddon>
                                                         </InputGroup>
-                                                        {field.state.meta.errors.length > 0 && (
-                                                            <p className='text-sm font-medium text-destructive'>{field.state.meta.errors.join(', ')}</p>
-                                                        )}
+                                                        {field.state.meta.errors.length > 0 && <FieldError>{field.state.meta.errors[0]?.message}</FieldError>}
                                                     </Field>
                                                 )}
                                             </form.Field>
@@ -331,7 +317,7 @@ function NewConnectionPage() {
                                     </FieldSet>
                                 </TabsContent>
 
-                                <TabsContent value='advanced'>
+                                <TabsContent value='advanced' className='mt-8'>
                                     <FieldSet>
                                         <FieldGroup>
                                             {/* Endpoint URL */}
@@ -353,6 +339,7 @@ function NewConnectionPage() {
                                                                 onChange={(e) => field.handleChange(e.target.value)}
                                                                 placeholder='https://s3.amazonaws.com'
                                                                 type='url'
+                                                                className='focus-visible:ring-offset-0'
                                                             />
                                                             <InputGroupAddon>
                                                                 <LinkIcon className='size-3' />
@@ -361,9 +348,7 @@ function NewConnectionPage() {
                                                         <p className='text-[0.8rem] text-muted-foreground'>
                                                             The fully qualified URL for your S3-compatible service endpoint.
                                                         </p>
-                                                        {field.state.meta.errors.length > 0 && (
-                                                            <p className='text-sm font-medium text-destructive'>{field.state.meta.errors.join(', ')}</p>
-                                                        )}
+                                                        {field.state.meta.errors.length > 0 && <FieldError>{field.state.meta.errors[0]?.message}</FieldError>}
                                                     </Field>
                                                 )}
                                             </form.Field>
@@ -371,7 +356,7 @@ function NewConnectionPage() {
                                             {/* Path Style Checkbox */}
                                             <form.Field name='pathStyle'>
                                                 {(field) => (
-                                                    <FieldGroup className='flex flex-row items-start space-x-3 rounded-lg border p-4 shadow-sm bg-muted/20'>
+                                                    <FieldGroup className='flex flex-row items-start space-x-3 rounded-lg border bg-muted/20 p-4 shadow-sm'>
                                                         <Field orientation='horizontal'>
                                                             <FieldContent>
                                                                 <FieldLabel htmlFor={field.name}>Use path-style URLs</FieldLabel>
@@ -399,12 +384,12 @@ function NewConnectionPage() {
                             <Button type='button' variant='ghost' onClick={handleCancel} className='text-muted-foreground hover:text-foreground'>
                                 Cancel
                             </Button>
-                            <Button type='submit' disabled={createMutation.isPending} className='min-w-[140px] gap-2'>
+                            <Button type='submit' disabled={createMutation.isPending} className='min-w-35 gap-2'>
                                 {createMutation.isPending ? (
                                     'Saving...'
                                 ) : (
                                     <>
-                                        <LinkIcon className='h-4 w-4' />
+                                        <LinkIcon />
                                         Save Connection
                                     </>
                                 )}

@@ -67,24 +67,6 @@ export function ConnectionList({ connections, loading = false, error = null, onC
 
     return (
         <div className='flex h-full flex-col' data-testid='connection-list'>
-            {/* Header */}
-            <div className='flex shrink-0 items-center justify-between border-b px-6 py-4'>
-                <div>
-                    <h1 className='text-lg font-semibold'>Connections</h1>
-                    {connections.length > 0 && (
-                        <p className='text-sm text-muted-foreground'>
-                            {connections.length} {connections.length === 1 ? 'connection' : 'connections'}
-                        </p>
-                    )}
-                </div>
-                {onAddNew && (
-                    <Button onClick={onAddNew} size='sm' data-testid='add-connection-btn'>
-                        <Plus className='size-4' />
-                        Add
-                    </Button>
-                )}
-            </div>
-
             {/* Search */}
             {connections.length > 0 && (
                 <div className='shrink-0 border-b px-6 py-3'>
@@ -106,7 +88,6 @@ export function ConnectionList({ connections, loading = false, error = null, onC
                     </div>
                 </div>
             )}
-
             {/* List */}
             <div className='flex-1 overflow-y-auto'>
                 {filteredConnections.length === 0 ? (

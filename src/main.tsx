@@ -4,7 +4,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 
 import { routeTree } from './routeTree.gen';
-import './index.css';
+import './app.css';
 
 // Create the router instance
 const router = createRouter({ routeTree });
