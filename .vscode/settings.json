@@ -11,4 +11,7 @@
         "source.fixAll.oxc": "always",
     },
     "oxc.typeAware": true,
+    "[json]": {
+        "editor.defaultFormatter": "vscode.json-language-features"
+    },
 }

@@ -91,7 +91,7 @@ function NewConnectionPage() {
     const providers = Object.entries(PROVIDER_CONFIG) as [S3Provider, (typeof PROVIDER_CONFIG)[S3Provider]][];
 
     return (
-        <div className='flex min-h-screen flex-col items-center justify-center py-12 sm:px-6 lg:px-8 gap-6 bg-accent'>
+        <div className='flex min-h-screen flex-col items-center justify-center gap-6 bg-accent py-12 sm:px-6 lg:px-8'>
             {/* Page Header */}
             <div className='flex flex-col items-center gap-3 text-center'>
                 <div className='flex size-14 items-center justify-center rounded-xl border'>
@@ -134,7 +134,7 @@ function NewConnectionPage() {
                                     </TabsTrigger>
                                 </TabsList>
 
-                                <TabsContent value='essential' className='[--radius:9999px] mt-6'>
+                                <TabsContent value='essential' className='mt-6 [--radius:9999px]'>
                                     <FieldSet>
                                         <FieldGroup>
                                             {/* Connection Name */}
