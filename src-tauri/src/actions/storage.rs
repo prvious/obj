@@ -40,6 +40,26 @@ pub fn load_connection_from_storage(
     Ok(sanitized)
 }
 
+/// Load a connection with full credentials for editing
+#[tauri::command]
+pub fn load_connection_with_credentials(
+    state: tauri::State<'_, AppState>,
+    id: String,
+) -> Result<S3ConnectionConfig, ErrorResponse> {
+    let storage_guard = state.get_storage().map_err(|e| e.to_response())?;
+    let storage = storage_guard.as_ref().ok_or_else(|| {
+        AppError::InternalError("Storage service not initialized".to_string()).to_response()
+    })?;
+
+    let config = storage.load_connection(&id).map_err(|e| e.to_response())?;
+
+    // Also ensure it's in memory
+    let mut connections = state.connections.lock().unwrap();
+    connections.insert(config.id.clone(), config.clone());
+
+    Ok(config)
+}
+
 /// Delete a connection from persistent local storage
 #[tauri::command]
 pub fn delete_connection_from_storage(

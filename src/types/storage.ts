@@ -44,6 +44,19 @@ export async function loadConnectionFromStorage(id: string): Promise<S3Connectio
 }
 
 /**
+ * Load a connection with full credentials for editing
+ * Also adds the connection to the in-memory cache for S3 operations.
+ *
+ * @param id - The unique identifier of the connection to load
+ * @returns The full connection configuration including credentials
+ */
+export async function loadConnectionWithCredentials(id: string): Promise<S3ConnectionConfig> {
+    return await invoke<S3ConnectionConfig>('load_connection_with_credentials', {
+        id,
+    });
+}
+
+/**
  * Delete a connection from persistent local storage
  *
  * @param id - The unique identifier of the connection to delete

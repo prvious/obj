@@ -71,6 +71,11 @@ impl AppState {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(
+            tauri_plugin_log::Builder::new()
+                .level(log::LevelFilter::Info)
+                .build(),
+        )
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_store::Builder::default().build())
@@ -126,6 +131,7 @@ pub fn run() {
             // Storage commands
             actions::storage::save_connection_to_storage,
             actions::storage::load_connection_from_storage,
+            actions::storage::load_connection_with_credentials,
             actions::storage::delete_connection_from_storage,
             actions::storage::list_connections_from_storage,
             actions::storage::update_connection_in_storage,
