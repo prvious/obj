@@ -11,7 +11,7 @@ function RootComponent() {
     return (
         <>
             <Outlet />
-            <Toaster />
+            <Toaster duration={10} />
             <TanStackRouterDevtools position='bottom-right' />
         </>
     );

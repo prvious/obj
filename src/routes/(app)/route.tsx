@@ -10,19 +10,14 @@ export const Route = createFileRoute('/(app)')({
 
 function AppLayout() {
     return (
-        <SidebarProvider
-            style={
-                {
-                    '--sidebar-width': '16rem',
-                } as React.CSSProperties
-            }
-        >
+        <SidebarProvider className='[--sidebar-width:16rem]'>
             <AppSidebar />
-            <SidebarInset>
-                <header className=''>
-                    <SidebarTrigger className='' />
-                    <Separator orientation='vertical' className='' />
-                    <h1 className=''>Obj - S3 Storage Manager</h1>
+
+            <SidebarInset className='p-4'>
+                <header>
+                    <SidebarTrigger />
+                    <Separator orientation='vertical' />
+                    <h1>Obj - S3 Storage Manager</h1>
                 </header>
 
                 <Outlet />

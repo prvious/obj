@@ -19,7 +19,7 @@ export function ConnectionItem({ connection, onAction }: ConnectionItemProps) {
 
     return (
         <Item
-            variant='default'
+            variant='outline'
             size='default'
             data-testid='connection-item'
             role='listitem'
@@ -31,10 +31,10 @@ export function ConnectionItem({ connection, onAction }: ConnectionItemProps) {
             </ItemMedia>
 
             <ItemContent>
-                <ItemTitle className='line-clamp-1'>{connection.name}</ItemTitle>
-                <ItemDescription className='line-clamp-1'>
-                    {providerLabel} · {connection.region} · {connection.endpoint}
-                </ItemDescription>
+                <ItemTitle className='line-clamp-1'>
+                    {connection.name} - <span className='text-muted-foreground'>{connection.region}</span>
+                </ItemTitle>
+                <ItemDescription className='line-clamp-1'>{connection.endpoint}</ItemDescription>
             </ItemContent>
 
             <ItemActions className='gap-1'>
