@@ -13,14 +13,18 @@ import {
     SunIcon,
     MoonIcon,
     MonitorIcon,
+    Settings,
+    Search,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 
 import type { CreateBucketInput } from '@/types';
 import { cn } from '@/lib/utils';
+import { getProfileInfo } from '@/types/connection';
 
 import { CreateBucketDialog } from '@/components/create-bucket-dialog';
+import { GlobalSearchDialog } from '@/components/global-search-dialog';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -79,6 +83,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
     const [showCreateDialog, setShowCreateDialog] = useState(false);
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+    const [showSearchDialog, setShowSearchDialog] = useState(false);
     const navigate = useNavigate();
 
     // Get connection info
@@ -168,6 +173,21 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
     const isMobile = useIsMobile();
 
+    // Keyboard shortcut for search (Ctrl+K / Cmd+K)
+    useEffect(() => {
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if ((event.ctrlKey || event.metaKey) && event.key === 'k') {
+                event.preventDefault();
+                if (connectionId) {
+                    setShowSearchDialog(true);
+                }
+            }
+        };
+
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [connectionId]);
+
     return (
         <Sidebar variant='inset' {...props}>
             <SidebarHeader>
@@ -193,6 +213,15 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         <div className='flex items-center justify-between'>
                             <SidebarGroupLabel>Buckets</SidebarGroupLabel>
                             <div className='flex items-center gap-1'>
+                                <SidebarMenuButton
+                                    variant='default'
+                                    size='sm'
+                                    title='Search All Buckets (Ctrl+K)'
+                                    onClick={() => setShowSearchDialog(true)}
+                                    data-testid='sidebar-search-button'
+                                >
+                                    <Search />
+                                </SidebarMenuButton>
                                 <SidebarMenuButton variant='default' size='sm' title='New Bucket' onClick={() => setShowCreateDialog(true)}>
                                     <Plus />
                                 </SidebarMenuButton>
@@ -280,7 +309,22 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                             )}
                                         </div>
                                         <div className='grid flex-1 text-left text-sm leading-tight'>
-                                            <span className='truncate font-semibold'>{connection.name}</span>
+                                            <span className='flex items-center gap-1.5 truncate font-semibold'>
+                                                {connection.name}
+                                                {connection.profile && connection.profile !== 'NONE' && (
+                                                    <span
+                                                        className={cn(
+                                                            'inline-flex items-center rounded px-1 py-0.5 text-[10px] leading-none font-medium',
+                                                            getProfileInfo(connection.profile).bgColor,
+                                                            getProfileInfo(connection.profile).color,
+                                                            'border',
+                                                            getProfileInfo(connection.profile).borderColor,
+                                                        )}
+                                                    >
+                                                        {getProfileInfo(connection.profile).label}
+                                                    </span>
+                                                )}
+                                            </span>
                                             <span className='truncate text-xs'>{PROVIDER_CONFIG[connection.provider]?.label || connection.provider}</span>
                                         </div>
                                         <ChevronsUpDown className='ml-auto size-4' />
@@ -307,7 +351,22 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                                     )}
                                                 </div>
                                                 <div className='grid flex-1 text-left text-sm leading-tight'>
-                                                    <span className='truncate font-semibold'>{connection.name}</span>
+                                                    <span className='flex items-center gap-1.5 truncate font-semibold'>
+                                                        {connection.name}
+                                                        {connection.profile && connection.profile !== 'NONE' && (
+                                                            <span
+                                                                className={cn(
+                                                                    'inline-flex items-center rounded px-1 py-0.5 text-[10px] leading-none font-medium',
+                                                                    getProfileInfo(connection.profile).bgColor,
+                                                                    getProfileInfo(connection.profile).color,
+                                                                    'border',
+                                                                    getProfileInfo(connection.profile).borderColor,
+                                                                )}
+                                                            >
+                                                                {getProfileInfo(connection.profile).label}
+                                                            </span>
+                                                        )}
+                                                    </span>
                                                     <span className='truncate text-xs'>
                                                         {PROVIDER_CONFIG[connection.provider]?.label || connection.provider}
                                                     </span>
@@ -361,7 +420,22 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                                                     )}
                                                                 </div>
                                                                 <div className='flex flex-col'>
-                                                                    <span className='text-sm'>{conn.name}</span>
+                                                                    <span className='flex items-center gap-1.5 text-sm'>
+                                                                        {conn.name}
+                                                                        {conn.profile && conn.profile !== 'NONE' && (
+                                                                            <span
+                                                                                className={cn(
+                                                                                    'inline-flex items-center rounded px-1 py-0.5 text-[10px] leading-none font-medium',
+                                                                                    getProfileInfo(conn.profile).bgColor,
+                                                                                    getProfileInfo(conn.profile).color,
+                                                                                    'border',
+                                                                                    getProfileInfo(conn.profile).borderColor,
+                                                                                )}
+                                                                            >
+                                                                                {getProfileInfo(conn.profile).label}
+                                                                            </span>
+                                                                        )}
+                                                                    </span>
                                                                     <span className='text-xs text-muted-foreground'>
                                                                         {PROVIDER_CONFIG[conn.provider]?.label || conn.provider}
                                                                     </span>
@@ -403,6 +477,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                                 </DropdownMenuSubContent>
                                             </DropdownMenuPortal>
                                         </DropdownMenuSub>
+                                        <DropdownMenuItem onClick={() => navigate({ to: '/settings' })} data-testid='sidebar-settings-link'>
+                                            <Settings />
+                                            Settings
+                                        </DropdownMenuItem>
                                     </DropdownMenuGroup>
                                 </DropdownMenuContent>
                             </DropdownMenu>
@@ -421,6 +499,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     onCreateBucket={handleCreateBucket}
                 />
             )}
+
+            {/* Global Search Dialog */}
+            {connectionId && <GlobalSearchDialog isOpen={showSearchDialog} connectionId={connectionId} onClose={() => setShowSearchDialog(false)} />}
 
             {/* Delete Connection Dialog */}
             <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>

@@ -4,3 +4,4 @@
 
 export * from './use-buckets';
 export * from './use-connections';
+export * from './use-search';

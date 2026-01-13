@@ -2,6 +2,8 @@
 //!
 //! This module provides S3 download functionality with progress tracking
 //! using Tauri's event system for real-time updates.
+//!
+//! Supports bandwidth throttling via the throttle module.
 
 use aws_sdk_s3::Client;
 use std::path::PathBuf;
@@ -11,6 +13,7 @@ use tokio::io::AsyncWriteExt;
 
 use crate::errors::{s3_error_mapping, AppError};
 use crate::models::bucket::validation;
+use crate::s3::throttle::{BytesPerSecond, BANDWIDTH_MANAGER};
 
 /// Progress update emitted during download
 #[derive(Debug, Clone, serde::Serialize)]
@@ -52,6 +55,8 @@ pub struct DownloadObjectInput {
     pub object_key: String,
     /// Optional custom download directory (uses system default if not provided)
     pub download_path: Option<String>,
+    /// Optional bandwidth limit override in bytes/sec (0 = use global setting)
+    pub bandwidth_limit: Option<BytesPerSecond>,
 }
 
 /// Response from starting a download
@@ -243,7 +248,12 @@ pub async fn download_object<R: tauri::Runtime>(
         .await
         .map_err(|e| AppError::DownloadFailed(input.object_key.clone(), e.to_string()))?;
 
-    // Read and write in chunks with progress tracking
+    // Create bandwidth throttle for this download
+    let mut throttle = BANDWIDTH_MANAGER
+        .create_download_throttle(input.bandwidth_limit)
+        .await;
+
+    // Read and write in chunks with progress tracking and throttling
     let mut body = get_result.body.into_async_read();
     let mut downloaded_bytes: u64 = 0;
     let mut buffer = vec![0u8; 64 * 1024]; // 64KB buffer
@@ -293,6 +303,9 @@ pub async fn download_object<R: tauri::Runtime>(
             .map_err(|e| AppError::DownloadFailed(input.object_key.clone(), e.to_string()))?;
 
         downloaded_bytes += bytes_read as u64;
+
+        // Apply bandwidth throttling
+        throttle.wait_for_bandwidth(bytes_read as u64).await;
 
         // Emit progress every 100ms or when complete
         let now = std::time::Instant::now();

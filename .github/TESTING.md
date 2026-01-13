@@ -23,6 +23,7 @@ pnpm test:e2e
 ### CI Testing
 
 E2E tests run automatically on GitHub Actions for:
+
 - ✅ Linux (Ubuntu Latest)
 - ✅ Windows (Windows Latest)
 

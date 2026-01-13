@@ -7,6 +7,7 @@ pub mod storage;
 use std::collections::HashMap;
 use std::sync::Mutex;
 
+use actions::transfer_statistics::TransferStatisticsAppState;
 use errors::AppError;
 use models::S3ConnectionConfig;
 use storage::stronghold::StrongholdService;
@@ -171,6 +172,7 @@ pub fn run() {
             .build(),
         )
         .manage(AppState::default())
+        .manage(TransferStatisticsAppState::default())
         .setup(|app| {
             log::info!("🔵 App setup: Determining startup route");
 
@@ -215,12 +217,38 @@ pub fn run() {
             actions::bucket::get_bucket_size,
             actions::bucket::get_bucket_properties,
             actions::bucket::create_bucket_with_credentials,
+            actions::bucket::get_bucket_encryption,
+            actions::bucket::put_bucket_encryption,
+            actions::bucket::delete_bucket_encryption,
+            actions::bucket::get_bucket_tagging,
+            actions::bucket::put_bucket_tagging,
+            actions::bucket::delete_bucket_tagging,
+            // Bucket versioning commands
+            actions::bucket::get_bucket_versioning,
+            actions::bucket::put_bucket_versioning,
+            actions::bucket::list_object_versions,
+            actions::bucket::delete_object_version,
+            actions::bucket::restore_object_version,
             // Object commands
             actions::object::delete_object,
             actions::object::delete_objects,
             actions::object::list_objects,
             actions::object::copy_object,
             actions::object::create_folder,
+            actions::object::get_object_metadata,
+            actions::object::update_object_metadata,
+            actions::object::get_presigned_url,
+            actions::object::get_object_content,
+            actions::object::get_object_acl,
+            actions::object::put_object_acl,
+            actions::object::get_object_acl_options,
+            // Object tagging commands
+            actions::object::get_object_tagging,
+            actions::object::put_object_tagging,
+            actions::object::delete_object_tagging,
+            actions::object::bulk_put_object_tagging,
+            // Object rename command
+            actions::object::rename_object,
             // Download commands
             actions::download::download_object,
             actions::download::cancel_download,
@@ -277,7 +305,68 @@ pub fn run() {
             actions::download_queue::clear_completed_downloads,
             actions::download_queue::clear_failed_downloads,
             actions::download_queue::get_download_queue_settings,
-            actions::download_queue::update_download_queue_settings
+            actions::download_queue::update_download_queue_settings,
+            // Upload queue commands
+            actions::upload_queue::add_to_upload_queue,
+            actions::upload_queue::get_upload_queue_state,
+            actions::upload_queue::pause_queue_upload,
+            actions::upload_queue::resume_queue_upload,
+            actions::upload_queue::cancel_queue_upload,
+            actions::upload_queue::retry_queue_upload,
+            actions::upload_queue::remove_queue_upload,
+            actions::upload_queue::set_queue_upload_priority,
+            actions::upload_queue::pause_all_uploads,
+            actions::upload_queue::resume_all_uploads,
+            actions::upload_queue::cancel_all_uploads,
+            actions::upload_queue::clear_completed_uploads,
+            actions::upload_queue::clear_failed_uploads,
+            actions::upload_queue::get_upload_queue_settings,
+            actions::upload_queue::update_upload_queue_settings,
+            // Activity log commands
+            actions::activity_log::init_activity_log,
+            actions::activity_log::add_activity_log_entry,
+            actions::activity_log::query_activity_log,
+            actions::activity_log::get_activity_log_stats,
+            actions::activity_log::get_activity_log_settings,
+            actions::activity_log::update_activity_log_settings,
+            actions::activity_log::clear_activity_log,
+            actions::activity_log::clear_activity_log_before,
+            actions::activity_log::export_activity_log,
+            actions::activity_log::complete_activity_log_entry,
+            actions::activity_log::fail_activity_log_entry,
+            actions::activity_log::get_activity_operation_types,
+            actions::activity_log::get_activity_status_types,
+            // Bandwidth throttling commands
+            actions::bandwidth::get_bandwidth_settings,
+            actions::bandwidth::update_bandwidth_settings,
+            actions::bandwidth::get_effective_bandwidth_limits,
+            // Connection export/import commands
+            actions::connection_export::export_connections,
+            actions::connection_export::import_connections,
+            actions::connection_export::validate_export_file,
+            actions::connection_export::is_export_password_protected,
+            // Global search commands
+            actions::search::global_search,
+            // Saved search commands
+            actions::saved_search::init_saved_searches,
+            actions::saved_search::create_saved_search,
+            actions::saved_search::get_saved_search,
+            actions::saved_search::update_saved_search,
+            actions::saved_search::delete_saved_search,
+            actions::saved_search::list_saved_searches,
+            actions::saved_search::use_saved_search,
+            actions::saved_search::export_saved_searches,
+            actions::saved_search::import_saved_searches,
+            actions::saved_search::clear_saved_searches,
+            actions::saved_search::get_saved_searches_count,
+            // Transfer statistics commands
+            actions::transfer_statistics::init_transfer_statistics,
+            actions::transfer_statistics::get_transfer_statistics,
+            actions::transfer_statistics::get_statistics_for_period,
+            actions::transfer_statistics::query_transfer_history,
+            actions::transfer_statistics::clear_statistics,
+            actions::transfer_statistics::export_statistics,
+            actions::transfer_statistics::reset_session_statistics
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root';
 import { Route as appRouteRouteImport } from './routes/(app)/route';
 import { Route as credentialManagerIndexRouteImport } from './routes/(credential-manager)/index';
+import { Route as credentialManagerSettingsRouteImport } from './routes/(credential-manager)/settings';
 import { Route as credentialManagerConnectionsNewRouteImport } from './routes/(credential-manager)/connections/new';
 import { Route as appConnectionIdBucketsRouteRouteImport } from './routes/(app)/$connectionId/buckets/route';
 import { Route as appConnectionIdBucketsIndexRouteImport } from './routes/(app)/$connectionId/buckets/index';
@@ -24,6 +25,11 @@ const appRouteRoute = appRouteRouteImport.update({
 const credentialManagerIndexRoute = credentialManagerIndexRouteImport.update({
     id: '/(credential-manager)/',
     path: '/',
+    getParentRoute: () => rootRouteImport,
+} as any);
+const credentialManagerSettingsRoute = credentialManagerSettingsRouteImport.update({
+    id: '/(credential-manager)/settings',
+    path: '/settings',
     getParentRoute: () => rootRouteImport,
 } as any);
 const credentialManagerConnectionsNewRoute = credentialManagerConnectionsNewRouteImport.update({
@@ -53,6 +59,7 @@ const appConnectionIdBucketsBucketNameRoute = appConnectionIdBucketsBucketNameRo
 } as any);
 
 export interface FileRoutesByFullPath {
+    '/settings': typeof credentialManagerSettingsRoute;
     '/': typeof credentialManagerIndexRoute;
     '/$connectionId/buckets': typeof appConnectionIdBucketsRouteRouteWithChildren;
     '/connections/new': typeof credentialManagerConnectionsNewRoute;
@@ -61,6 +68,7 @@ export interface FileRoutesByFullPath {
     '/$connectionId/buckets/': typeof appConnectionIdBucketsIndexRoute;
 }
 export interface FileRoutesByTo {
+    '/settings': typeof credentialManagerSettingsRoute;
     '/': typeof credentialManagerIndexRoute;
     '/connections/new': typeof credentialManagerConnectionsNewRoute;
     '/$connectionId/buckets/$bucketName': typeof appConnectionIdBucketsBucketNameRoute;
@@ -70,6 +78,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
     __root__: typeof rootRouteImport;
     '/(app)': typeof appRouteRouteWithChildren;
+    '/(credential-manager)/settings': typeof credentialManagerSettingsRoute;
     '/(credential-manager)/': typeof credentialManagerIndexRoute;
     '/(app)/$connectionId/buckets': typeof appConnectionIdBucketsRouteRouteWithChildren;
     '/(credential-manager)/connections/new': typeof credentialManagerConnectionsNewRoute;
@@ -80,6 +89,7 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
     fileRoutesByFullPath: FileRoutesByFullPath;
     fullPaths:
+        | '/settings'
         | '/'
         | '/$connectionId/buckets'
         | '/connections/new'
@@ -87,10 +97,11 @@ export interface FileRouteTypes {
         | '/connections/$connectionId/edit'
         | '/$connectionId/buckets/';
     fileRoutesByTo: FileRoutesByTo;
-    to: '/' | '/connections/new' | '/$connectionId/buckets/$bucketName' | '/connections/$connectionId/edit' | '/$connectionId/buckets';
+    to: '/settings' | '/' | '/connections/new' | '/$connectionId/buckets/$bucketName' | '/connections/$connectionId/edit' | '/$connectionId/buckets';
     id:
         | '__root__'
         | '/(app)'
+        | '/(credential-manager)/settings'
         | '/(credential-manager)/'
         | '/(app)/$connectionId/buckets'
         | '/(credential-manager)/connections/new'
@@ -101,6 +112,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
     appRouteRoute: typeof appRouteRouteWithChildren;
+    credentialManagerSettingsRoute: typeof credentialManagerSettingsRoute;
     credentialManagerIndexRoute: typeof credentialManagerIndexRoute;
     credentialManagerConnectionsNewRoute: typeof credentialManagerConnectionsNewRoute;
     credentialManagerConnectionsConnectionIdEditRoute: typeof credentialManagerConnectionsConnectionIdEditRoute;
@@ -120,6 +132,13 @@ declare module '@tanstack/react-router' {
             path: '/';
             fullPath: '/';
             preLoaderRoute: typeof credentialManagerIndexRouteImport;
+            parentRoute: typeof rootRouteImport;
+        };
+        '/(credential-manager)/settings': {
+            id: '/(credential-manager)/settings';
+            path: '/settings';
+            fullPath: '/settings';
+            preLoaderRoute: typeof credentialManagerSettingsRouteImport;
             parentRoute: typeof rootRouteImport;
         };
         '/(credential-manager)/connections/new': {
@@ -184,6 +203,7 @@ const appRouteRouteWithChildren = appRouteRoute._addFileChildren(appRouteRouteCh
 
 const rootRouteChildren: RootRouteChildren = {
     appRouteRoute: appRouteRouteWithChildren,
+    credentialManagerSettingsRoute: credentialManagerSettingsRoute,
     credentialManagerIndexRoute: credentialManagerIndexRoute,
     credentialManagerConnectionsNewRoute: credentialManagerConnectionsNewRoute,
     credentialManagerConnectionsConnectionIdEditRoute: credentialManagerConnectionsConnectionIdEditRoute,

@@ -1,9 +1,29 @@
 import type { HTMLAttributes, ReactElement, Ref } from 'react';
 import { cloneElement, isValidElement } from 'react';
 import { toast } from 'sonner';
-import { Download, Trash2, Copy, Link, FileText, Pencil, Files, Move } from 'lucide-react';
+import {
+    Download,
+    Trash2,
+    Copy,
+    Link,
+    Link2,
+    FileText,
+    Pencil,
+    Files,
+    Move,
+    Settings2,
+    Eye,
+    ImageIcon,
+    FileCode,
+    History,
+    Shield,
+    Tags,
+    Database,
+} from 'lucide-react';
 
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuShortcut, ContextMenuTrigger } from '@/components/ui/context-menu';
+import { hasImageExtension } from '@/components/image-preview-dialog';
+import { hasTextExtension } from '@/components/text-preview-dialog';
 
 type TriggerProps = HTMLAttributes<HTMLElement> & { ref?: Ref<HTMLElement> };
 
@@ -19,6 +39,10 @@ interface BucketItem {
     size: string;
     /** Formatted last modified date */
     lastModified: string;
+    /** Raw last modified ISO string for sorting */
+    lastModifiedRaw: string;
+    /** Size in bytes for sorting */
+    sizeBytes: number;
     /** Storage class (e.g., STANDARD, GLACIER) */
     storageClass: string;
 }
@@ -56,6 +80,28 @@ interface ObjectContextMenuProps {
     onMoveSelected?: () => void;
     /** Callback when download folder is clicked (for folders) */
     onDownloadFolder?: (folderKey: string) => void;
+    /** Callback when edit metadata is clicked (for files only) */
+    onEditMetadata?: (item: BucketItem) => void;
+    /** Callback when view metadata is clicked (for files only) */
+    onViewMetadata?: (item: BucketItem) => void;
+    /** Callback when preview is clicked (for image files only) */
+    onPreview?: (item: BucketItem) => void;
+    /** Callback when text preview is clicked (for text files only) */
+    onTextPreview?: (item: BucketItem) => void;
+    /** Callback when get presigned URL is clicked (for files only) */
+    onGetPresignedUrl?: (item: BucketItem) => void;
+    /** Callback when view versions is clicked (for files only) */
+    onViewVersions?: (item: BucketItem) => void;
+    /** Callback when manage access (ACL) is clicked (for files only) */
+    onManageAccess?: (item: BucketItem) => void;
+    /** Callback when edit tags is clicked (for files only) */
+    onEditTags?: (item: BucketItem) => void;
+    /** Callback when edit tags is clicked for multiple selected items */
+    onEditTagsSelected?: () => void;
+    /** Callback when rename is clicked (for files only) */
+    onRename?: (item: BucketItem) => void;
+    /** Callback when change storage class is clicked (for files only) */
+    onChangeStorageClass?: (item: BucketItem) => void;
 }
 
 export function ObjectContextMenu({
@@ -75,6 +121,17 @@ export function ObjectContextMenu({
     onMove,
     onMoveSelected,
     onDownloadFolder,
+    onEditMetadata,
+    onViewMetadata,
+    onPreview,
+    onTextPreview,
+    onGetPresignedUrl,
+    onViewVersions,
+    onManageAccess,
+    onEditTags,
+    onEditTagsSelected,
+    onRename,
+    onChangeStorageClass,
 }: ObjectContextMenuProps) {
     const isMac = typeof navigator !== 'undefined' && navigator.platform.includes('Mac');
     const modKey = isMac ? '⌘' : 'Ctrl';
@@ -148,9 +205,11 @@ export function ObjectContextMenu({
         });
     };
 
-    // Handle rename - show toast for now (not implemented in backend)
+    // Handle rename
     const handleRename = () => {
-        toast.info('Rename functionality coming soon');
+        if (onRename) {
+            onRename(item);
+        }
     };
 
     // Handle move to different location
@@ -172,6 +231,77 @@ export function ObjectContextMenu({
             onCopy(item);
         }
     };
+
+    // Handle edit metadata
+    const handleEditMetadata = () => {
+        if (onEditMetadata) {
+            onEditMetadata(item);
+        }
+    };
+
+    // Handle view metadata
+    const handleViewMetadata = () => {
+        if (onViewMetadata) {
+            onViewMetadata(item);
+        }
+    };
+
+    // Handle preview (for images)
+    const handlePreview = () => {
+        if (onPreview) {
+            onPreview(item);
+        }
+    };
+
+    // Handle text preview
+    const handleTextPreview = () => {
+        if (onTextPreview) {
+            onTextPreview(item);
+        }
+    };
+
+    // Handle get presigned URL
+    const handleGetPresignedUrl = () => {
+        if (onGetPresignedUrl) {
+            onGetPresignedUrl(item);
+        }
+    };
+
+    // Handle view versions
+    const handleViewVersions = () => {
+        if (onViewVersions) {
+            onViewVersions(item);
+        }
+    };
+
+    // Handle manage access (ACL)
+    const handleManageAccess = () => {
+        if (onManageAccess) {
+            onManageAccess(item);
+        }
+    };
+
+    // Handle edit tags
+    const handleEditTags = () => {
+        if (actingOnMultiple && onEditTagsSelected) {
+            onEditTagsSelected();
+        } else if (onEditTags) {
+            onEditTags(item);
+        }
+    };
+
+    // Handle change storage class
+    const handleChangeStorageClass = () => {
+        if (onChangeStorageClass) {
+            onChangeStorageClass(item);
+        }
+    };
+
+    // Check if file is an image based on extension
+    const isImageFile = item.type === 'file' && hasImageExtension(item.displayName);
+
+    // Check if file is a text file based on extension
+    const isTextFile = item.type === 'file' && hasTextExtension(item.displayName);
 
     // When context menu opens on an unselected item, we might want to select it
     const handleOpenChange = (open: boolean) => {
@@ -238,6 +368,22 @@ export function ObjectContextMenu({
                     {!actingOnMultiple && <ContextMenuShortcut>{modKey}+D</ContextMenuShortcut>}
                 </ContextMenuItem>
 
+                {/* Preview - only for single image files */}
+                {!actingOnMultiple && isImageFile && onPreview && (
+                    <ContextMenuItem onClick={handlePreview} data-testid='ctx-preview'>
+                        <ImageIcon className='mr-2 size-4' />
+                        Preview Image
+                    </ContextMenuItem>
+                )}
+
+                {/* Text Preview - only for single text files */}
+                {!actingOnMultiple && isTextFile && onTextPreview && (
+                    <ContextMenuItem onClick={handleTextPreview} data-testid='ctx-text-preview'>
+                        <FileCode className='mr-2 size-4' />
+                        Preview Text
+                    </ContextMenuItem>
+                )}
+
                 <ContextMenuSeparator />
 
                 {/* Copy operations */}
@@ -251,6 +397,14 @@ export function ObjectContextMenu({
                     Copy URL
                     <ContextMenuShortcut>{modKey}+Shift+C</ContextMenuShortcut>
                 </ContextMenuItem>
+
+                {/* Get Presigned URL - only for single files */}
+                {!actingOnMultiple && onGetPresignedUrl && (
+                    <ContextMenuItem onClick={handleGetPresignedUrl} data-testid='ctx-presigned-url'>
+                        <Link2 className='mr-2 size-4' />
+                        Get Presigned URL...
+                    </ContextMenuItem>
+                )}
 
                 <ContextMenuSeparator />
 
@@ -270,6 +424,14 @@ export function ObjectContextMenu({
                     </ContextMenuItem>
                 )}
 
+                {/* Bulk edit tags - show when multiple items selected */}
+                {actingOnMultiple && onEditTagsSelected && (
+                    <ContextMenuItem onClick={handleEditTags} data-testid='ctx-bulk-edit-tags'>
+                        <Tags className='mr-2 size-4' />
+                        Edit Tags ({selectedCount} items)
+                    </ContextMenuItem>
+                )}
+
                 {/* Edit operations - only show for single items */}
                 {!actingOnMultiple && (
                     <>
@@ -278,8 +440,48 @@ export function ObjectContextMenu({
                             Rename
                             <ContextMenuShortcut>F2</ContextMenuShortcut>
                         </ContextMenuItem>
+                        {onEditMetadata && (
+                            <ContextMenuItem onClick={handleEditMetadata} data-testid='ctx-edit-metadata'>
+                                <Settings2 className='mr-2 size-4' />
+                                Edit Metadata
+                            </ContextMenuItem>
+                        )}
+                        {onManageAccess && (
+                            <ContextMenuItem onClick={handleManageAccess} data-testid='ctx-manage-access'>
+                                <Shield className='mr-2 size-4' />
+                                Manage Access
+                            </ContextMenuItem>
+                        )}
+                        {onEditTags && (
+                            <ContextMenuItem onClick={handleEditTags} data-testid='ctx-edit-tags'>
+                                <Tags className='mr-2 size-4' />
+                                Edit Tags
+                            </ContextMenuItem>
+                        )}
+                        {onChangeStorageClass && (
+                            <ContextMenuItem onClick={handleChangeStorageClass} data-testid='ctx-change-storage-class'>
+                                <Database className='mr-2 size-4' />
+                                Change Storage Class
+                            </ContextMenuItem>
+                        )}
                         <ContextMenuSeparator />
                     </>
+                )}
+
+                {/* View Metadata - only for single items */}
+                {!actingOnMultiple && onViewMetadata && (
+                    <ContextMenuItem onClick={handleViewMetadata} data-testid='ctx-view-metadata'>
+                        <Eye className='mr-2 size-4' />
+                        View Metadata
+                    </ContextMenuItem>
+                )}
+
+                {/* View Versions - only for single items */}
+                {!actingOnMultiple && onViewVersions && (
+                    <ContextMenuItem onClick={handleViewVersions} data-testid='ctx-view-versions'>
+                        <History className='mr-2 size-4' />
+                        View Versions
+                    </ContextMenuItem>
                 )}
 
                 {/* Properties */}

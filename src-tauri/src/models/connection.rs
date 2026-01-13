@@ -1,5 +1,23 @@
 use serde::{Deserialize, Serialize};
 
+/// Connection profile for organizing connections
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum ConnectionProfile {
+    #[serde(rename = "PRODUCTION")]
+    Production,
+    #[serde(rename = "STAGING")]
+    Staging,
+    #[serde(rename = "DEVELOPMENT")]
+    Development,
+    #[serde(rename = "PERSONAL")]
+    Personal,
+    #[serde(rename = "TESTING")]
+    Testing,
+    #[default]
+    #[serde(rename = "NONE")]
+    None,
+}
+
 /// Supported S3-compatible storage providers
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum S3Provider {
@@ -61,6 +79,9 @@ pub struct S3ConnectionConfig {
     /// Whether to use path-style URLs (required for some providers like MinIO)
     #[serde(default)]
     pub path_style: bool,
+    /// Profile for organizing connections (Production, Staging, etc.)
+    #[serde(default)]
+    pub profile: ConnectionProfile,
 }
 
 impl S3ConnectionConfig {
@@ -81,6 +102,7 @@ impl S3ConnectionConfig {
             credentials,
             provider,
             path_style,
+            profile: ConnectionProfile::default(),
         }
     }
 
@@ -112,6 +134,7 @@ impl S3ConnectionConfig {
             access_key: self.credentials.access_key.clone(),
             provider: self.provider.clone(),
             path_style: self.path_style,
+            profile: self.profile.clone(),
         }
     }
 
@@ -143,6 +166,8 @@ pub struct S3ConnectionSanitized {
     pub access_key: String,
     pub provider: S3Provider,
     pub path_style: bool,
+    #[serde(default)]
+    pub profile: ConnectionProfile,
 }
 
 /// Input for creating a new S3 connection
@@ -157,6 +182,8 @@ pub struct CreateConnectionInput {
     pub provider: S3Provider,
     #[serde(default)]
     pub path_style: Option<bool>,
+    #[serde(default)]
+    pub profile: Option<ConnectionProfile>,
 }
 
 impl CreateConnectionInput {
@@ -173,6 +200,7 @@ impl CreateConnectionInput {
             credentials: S3Credentials::new(self.access_key, self.secret_key),
             provider: self.provider,
             path_style,
+            profile: self.profile.unwrap_or_default(),
         }
     }
 }
@@ -276,6 +304,7 @@ mod tests {
             secret_key: "minioadmin".to_string(),
             provider: S3Provider::MinIO,
             path_style: None,
+            profile: None,
         };
 
         let config = input.into_config();
@@ -283,5 +312,46 @@ mod tests {
         assert!(!config.id.is_empty());
         assert_eq!(config.name, "New Connection");
         assert!(config.path_style); // Should default to true for MinIO
+        assert_eq!(config.profile, ConnectionProfile::None); // Should default to None
+    }
+
+    #[test]
+    fn test_connection_profile_serialization() {
+        assert_eq!(
+            serde_json::to_string(&ConnectionProfile::Production).unwrap(),
+            "\"PRODUCTION\""
+        );
+        assert_eq!(
+            serde_json::to_string(&ConnectionProfile::Staging).unwrap(),
+            "\"STAGING\""
+        );
+        assert_eq!(
+            serde_json::to_string(&ConnectionProfile::Development).unwrap(),
+            "\"DEVELOPMENT\""
+        );
+        assert_eq!(
+            serde_json::to_string(&ConnectionProfile::None).unwrap(),
+            "\"NONE\""
+        );
+    }
+
+    #[test]
+    fn test_connection_with_profile() {
+        let input = CreateConnectionInput {
+            name: "Production Server".to_string(),
+            endpoint: "https://s3.amazonaws.com".to_string(),
+            region: "us-east-1".to_string(),
+            access_key: "access".to_string(),
+            secret_key: "secret".to_string(),
+            provider: S3Provider::AwsS3,
+            path_style: None,
+            profile: Some(ConnectionProfile::Production),
+        };
+
+        let config = input.into_config();
+        assert_eq!(config.profile, ConnectionProfile::Production);
+
+        let sanitized = config.to_sanitized();
+        assert_eq!(sanitized.profile, ConnectionProfile::Production);
     }
 }

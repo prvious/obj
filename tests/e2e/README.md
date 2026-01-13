@@ -5,12 +5,14 @@ This directory contains end-to-end tests for the Obj application using Webdriver
 ## Prerequisites
 
 ### All Platforms
+
 - Node.js 20+
 - pnpm
 - Rust toolchain
 - tauri-driver: `cargo install tauri-driver`
 
 ### Linux
+
 - WebKit2GTK dependencies
 - webkit2gtk-driver
 - Xvfb (for headless testing)
@@ -30,6 +32,7 @@ sudo apt-get install -y \
 ```
 
 ### Windows
+
 - WebView2 (usually pre-installed on Windows 10/11)
 
 ## Running Tests Locally
@@ -50,16 +53,19 @@ pnpm tauri build
 ### 2. Run Tests
 
 **Linux (with Xvfb):**
+
 ```bash
 xvfb-run pnpm test:e2e
 ```
 
 **Windows:**
+
 ```bash
 pnpm test:e2e
 ```
 
 **macOS:**
+
 ```bash
 # tauri-driver is not supported on macOS
 # Use the CI pipeline to test on Linux/Windows instead
@@ -68,6 +74,7 @@ pnpm test:e2e
 ## CI/CD
 
 Tests run automatically on GitHub Actions for every push and pull request on:
+
 - **Ubuntu Latest** (using Xvfb for headless testing)
 - **Windows Latest** (native WebView2)
 
@@ -108,24 +115,31 @@ export SPAWN_TAURI_DRIVER=false
 ## Troubleshooting
 
 ### Linux: Tests fail with display errors
+
 Make sure you're running with `xvfb-run`:
+
 ```bash
 xvfb-run pnpm test:e2e
 ```
 
 ### Windows: WebView2 not found
+
 Install WebView2 Runtime:
 https://developer.microsoft.com/en-us/microsoft-edge/webview2/
 
 ### Binary not found
+
 Ensure you've built the application first:
+
 ```bash
 pnpm build
 pnpm tauri build
 ```
 
 ### Port already in use
+
 Change the port or kill the process using port 4444:
+
 ```bash
 # Linux/macOS
 lsof -ti:4444 | xargs kill -9
@@ -142,6 +156,7 @@ taskkill /PID <PID> /F
 3. Follow the existing test patterns
 
 Example:
+
 ```typescript
 import { browser } from '@wdio/globals';
 

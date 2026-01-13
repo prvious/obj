@@ -77,6 +77,7 @@ function EditConnectionPage() {
             accessKey: connection?.accessKey || '',
             secretKey: fullConnection?.credentials?.secretKey || '',
             pathStyle: connection?.pathStyle || false,
+            profile: connection?.profile || 'NONE',
         },
         onSubmit: async ({ value }) => {
             if (!connection) return;
@@ -93,6 +94,7 @@ function EditConnectionPage() {
                     },
                     provider: value.provider,
                     pathStyle: value.pathStyle,
+                    profile: value.profile,
                 });
 
                 toast.success(`Connection "${value.name}" updated successfully`);

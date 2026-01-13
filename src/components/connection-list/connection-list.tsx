@@ -1,7 +1,7 @@
-import { Plus, Search, Database } from 'lucide-react';
+import { Database, Search } from 'lucide-react';
 import { useMemo } from 'react';
 
-import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/empty-state';
 import { ItemGroup } from '@/components/ui/item';
 
 import type { S3ConnectionSanitized } from '../../types/connection';
@@ -62,33 +62,22 @@ export function ConnectionList({ connections, loading = false, error = null, onC
             {/* List */}
             <div className='flex-1 overflow-y-auto'>
                 {filteredConnections.length === 0 ? (
-                    <div className='flex h-full items-center justify-center p-8'>
-                        <div className='flex flex-col items-center gap-4 text-center'>
-                            {searchText ? (
-                                <>
-                                    <Search className='size-12 text-muted-foreground/50' />
-                                    <div className='space-y-2'>
-                                        <p className='text-sm font-medium'>No matches found</p>
-                                        <p className='text-sm text-muted-foreground'>Try a different search term</p>
-                                    </div>
-                                </>
-                            ) : (
-                                <>
-                                    <Database className='size-12 text-muted-foreground/50' />
-                                    <div className='space-y-2'>
-                                        <p className='text-sm font-medium'>No connections yet</p>
-                                        <p className='text-sm text-muted-foreground'>Add your first S3 storage connection to get started</p>
-                                    </div>
-                                    {onAddNew && (
-                                        <Button onClick={onAddNew} size='sm' data-testid='add-first-connection-btn' className='mt-2'>
-                                            <Plus className='size-4' />
-                                            Add Connection
-                                        </Button>
-                                    )}
-                                </>
-                            )}
-                        </div>
-                    </div>
+                    searchText ? (
+                        <EmptyState
+                            variant='no-results'
+                            icon={Search}
+                            title='No matches found'
+                            description='Try a different search term to find your connections.'
+                            tips={undefined}
+                            data-testid='connection-search-empty-state'
+                        />
+                    ) : (
+                        <EmptyState
+                            variant='no-connections'
+                            action={onAddNew ? { label: 'Add Connection', onClick: onAddNew } : undefined}
+                            data-testid='add-first-connection-btn'
+                        />
+                    )
                 ) : (
                     <ItemGroup className='gap-4 p-4'>
                         {filteredConnections.map((connection) => (

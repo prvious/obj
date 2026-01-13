@@ -5,6 +5,8 @@
 //!
 //! Supports both simple uploads (PutObject) for small files and
 //! multipart uploads for large files (>100MB).
+//!
+//! Supports bandwidth throttling via the throttle module.
 
 use aws_sdk_s3::primitives::ByteStream;
 use aws_sdk_s3::types::CompletedMultipartUpload;
@@ -20,6 +22,7 @@ use tokio::sync::Semaphore;
 
 use crate::errors::{s3_error_mapping, AppError};
 use crate::models::bucket::validation;
+use crate::s3::throttle::{BytesPerSecond, TransferThrottle, BANDWIDTH_MANAGER};
 
 /// Threshold for using multipart upload (100 MB)
 const MULTIPART_THRESHOLD: u64 = 100 * 1024 * 1024;
@@ -71,6 +74,8 @@ pub struct UploadObjectInput {
     pub object_key: Option<String>,
     /// Optional prefix to add to the object key (e.g., "folder/subfolder/")
     pub prefix: Option<String>,
+    /// Optional bandwidth limit override in bytes/sec (0 = use global setting)
+    pub bandwidth_limit: Option<BytesPerSecond>,
 }
 
 /// Response from starting an upload
@@ -249,6 +254,11 @@ pub async fn upload_object<R: tauri::Runtime>(
         ));
     }
 
+    // Create bandwidth throttle for this upload
+    let throttle = BANDWIDTH_MANAGER
+        .create_upload_throttle(input.bandwidth_limit)
+        .await;
+
     // Choose upload strategy based on file size
     if total_bytes > MULTIPART_THRESHOLD {
         // Use multipart upload for large files
@@ -262,6 +272,7 @@ pub async fn upload_object<R: tauri::Runtime>(
             &file_name,
             &object_key,
             total_bytes,
+            throttle,
         )
         .await
     } else {
@@ -276,6 +287,7 @@ pub async fn upload_object<R: tauri::Runtime>(
             &file_name,
             &object_key,
             total_bytes,
+            throttle,
         )
         .await
     }
@@ -311,6 +323,7 @@ fn emit_cancel_progress<R: tauri::Runtime>(
 }
 
 /// Simple upload for small files using PutObject
+#[allow(clippy::too_many_arguments)]
 async fn upload_simple<R: tauri::Runtime>(
     client: &Client,
     input: &UploadObjectInput,
@@ -321,6 +334,7 @@ async fn upload_simple<R: tauri::Runtime>(
     file_name: &str,
     object_key: &str,
     total_bytes: u64,
+    mut throttle: TransferThrottle,
 ) -> Result<UploadObjectResponse, AppError> {
     let mut file = File::open(file_path)
         .await
@@ -332,7 +346,7 @@ async fn upload_simple<R: tauri::Runtime>(
     let start_time = std::time::Instant::now();
     let mut last_progress_emit = start_time;
 
-    // Read file in chunks with progress tracking
+    // Read file in chunks with progress tracking and throttling
     loop {
         // Check for cancellation
         if *cancel_token.borrow() {
@@ -358,6 +372,9 @@ async fn upload_simple<R: tauri::Runtime>(
         if bytes_read == 0 {
             break; // EOF
         }
+
+        // Apply bandwidth throttling
+        throttle.wait_for_bandwidth(bytes_read as u64).await;
 
         buffer.extend_from_slice(&chunk_buffer[..bytes_read]);
         uploaded_bytes += bytes_read as u64;
@@ -497,6 +514,7 @@ async fn upload_multipart<R: tauri::Runtime>(
     file_name: &str,
     object_key: &str,
     total_bytes: u64,
+    throttle: TransferThrottle,
 ) -> Result<UploadObjectResponse, AppError> {
     // Step 1: Initiate multipart upload
     let create_multipart_result = client
@@ -535,6 +553,9 @@ async fn upload_multipart<R: tauri::Runtime>(
     // Semaphore to limit concurrent uploads
     let semaphore = Arc::new(Semaphore::new(MAX_CONCURRENT_UPLOADS));
 
+    // Shared throttle for bandwidth limiting across all parts
+    let throttle = Arc::new(tokio::sync::Mutex::new(throttle));
+
     // Collect completed parts
     let completed_parts: Arc<tokio::sync::Mutex<Vec<(i32, CompletedPart)>>> = Arc::new(
         tokio::sync::Mutex::new(Vec::with_capacity(num_parts as usize)),
@@ -556,6 +577,7 @@ async fn upload_multipart<R: tauri::Runtime>(
         let app_handle_clone = app_handle.clone();
         let upload_id_clone = upload_id.to_string();
         let file_name_clone = file_name.to_string();
+        let throttle_clone = throttle.clone();
 
         let handle = tokio::spawn(async move {
             // Acquire semaphore permit
@@ -592,6 +614,12 @@ async fn upload_multipart<R: tauri::Runtime>(
             file.read_exact(&mut part_data)
                 .await
                 .map_err(|e| AppError::UploadFailed(object_key_clone.clone(), e.to_string()))?;
+
+            // Apply bandwidth throttling before uploading this part
+            {
+                let mut throttle = throttle_clone.lock().await;
+                throttle.wait_for_bandwidth(part_size).await;
+            }
 
             // Upload the part
             let upload_part_result = client

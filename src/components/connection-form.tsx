@@ -11,9 +11,11 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PROVIDER_CONFIG, getProviderLogo } from '@/config/providers';
 import { cn } from '@/lib/utils';
-import type { S3Provider } from '@/types/connection';
+import type { ConnectionProfile, S3Provider } from '@/types/connection';
+import { PROFILE_CONFIGS, getAvailableProfiles } from '@/types/connection';
 
 interface S3ConnectionFormProps {
     // Form state
@@ -24,6 +26,7 @@ interface S3ConnectionFormProps {
     accessKey: string;
     secretKey: string;
     pathStyle: boolean;
+    profile: ConnectionProfile;
 
     // Form handlers
     onNameChange: (value: string) => void;
@@ -33,6 +36,7 @@ interface S3ConnectionFormProps {
     onAccessKeyChange: (value: string) => void;
     onSecretKeyChange: (value: string) => void;
     onPathStyleChange: (value: boolean) => void;
+    onProfileChange: (profile: ConnectionProfile) => void;
 
     // Actions
     onSubmit: (e: React.FormEvent) => void;
@@ -51,6 +55,7 @@ export function S3ConnectionForm({
     accessKey,
     secretKey,
     pathStyle,
+    profile,
     onNameChange,
     onProviderChange,
     onEndpointChange,
@@ -58,6 +63,7 @@ export function S3ConnectionForm({
     onAccessKeyChange,
     onSecretKeyChange,
     onPathStyleChange,
+    onProfileChange,
     onSubmit,
     onCancel,
     isSubmitting,
@@ -121,6 +127,57 @@ export function S3ConnectionForm({
                                     Connection Name <span className='text-destructive'>*</span>
                                 </Label>
                                 <Input id='name' value={name} onChange={(e) => onNameChange(e.target.value)} placeholder='My Production S3' required />
+                            </div>
+
+                            {/* Profile */}
+                            <div className='space-y-2'>
+                                <Label htmlFor='profile'>Profile</Label>
+                                <Select value={profile} onValueChange={(value) => onProfileChange(value as ConnectionProfile)}>
+                                    <SelectTrigger id='profile'>
+                                        <SelectValue>
+                                            {(value: ConnectionProfile | null) => {
+                                                if (!value || value === 'NONE') return <span className='text-muted-foreground'>No Profile</span>;
+                                                const profileInfo = PROFILE_CONFIGS[value];
+                                                return (
+                                                    <div className='flex items-center gap-2'>
+                                                        <span
+                                                            className={cn(
+                                                                'inline-block size-2 rounded-full',
+                                                                profileInfo.bgColor,
+                                                                'border',
+                                                                profileInfo.borderColor,
+                                                            )}
+                                                        />
+                                                        {profileInfo.label}
+                                                    </div>
+                                                );
+                                            }}
+                                        </SelectValue>
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {getAvailableProfiles()
+                                            .filter((p) => p.value !== 'NONE')
+                                            .map((profileInfo) => (
+                                                <SelectItem key={profileInfo.value} value={profileInfo.value}>
+                                                    <div className='flex items-center gap-2'>
+                                                        <span
+                                                            className={cn(
+                                                                'inline-block size-2 rounded-full',
+                                                                PROFILE_CONFIGS[profileInfo.value].bgColor,
+                                                                'border',
+                                                                PROFILE_CONFIGS[profileInfo.value].borderColor,
+                                                            )}
+                                                        />
+                                                        {profileInfo.label}
+                                                    </div>
+                                                </SelectItem>
+                                            ))}
+                                        <SelectItem value='NONE'>
+                                            <span className='text-muted-foreground'>No Profile</span>
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <p className='text-sm text-muted-foreground'>Organize connections by environment (Production, Staging, etc.)</p>
                             </div>
 
                             {/* Endpoint URL */}

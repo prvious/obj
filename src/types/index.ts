@@ -4,3 +4,6 @@ export * from './object';
 export * from './error';
 export * from './storage';
 export * from './stronghold';
+export * from './saved-search';
+export * from './filter';
+export * from './transfer-statistics';

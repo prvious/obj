@@ -324,6 +324,7 @@ mod tests {
             credentials: S3Credentials::new("AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/secret"),
             provider: S3Provider::AwsS3,
             path_style: false,
+            profile: crate::models::ConnectionProfile::default(),
         }
     }
 

@@ -203,6 +203,9 @@ impl std::fmt::Display for ErrorCode {
 #[derive(Debug, Error)]
 pub enum AppError {
     // Validation errors
+    #[error("{0}")]
+    ValidationError(String),
+
     #[error("Connection name is required")]
     ValidationNameRequired,
 
@@ -303,6 +306,10 @@ pub enum AppError {
     #[error("Insufficient permissions for '{0}'. Required permission: {1}")]
     InsufficientPermissions(String, String),
 
+    // Resource not found errors
+    #[error("{0}")]
+    NotFound(String),
+
     // Internal errors
     #[error("Internal error: {0}")]
     InternalError(String),
@@ -315,6 +322,7 @@ impl AppError {
     /// Get the error code for this error.
     pub fn code(&self) -> ErrorCode {
         match self {
+            AppError::ValidationError(_) => ErrorCode::ValidationError,
             AppError::ValidationNameRequired => ErrorCode::ValidationNameRequired,
             AppError::ValidationEndpointRequired => ErrorCode::ValidationEndpointRequired,
             AppError::ValidationRegionRequired => ErrorCode::ValidationRegionRequired,
@@ -351,6 +359,8 @@ impl AppError {
             AppError::AccessDenied => ErrorCode::AccessDenied,
             AppError::CredentialsExpired => ErrorCode::CredentialsExpired,
             AppError::InsufficientPermissions(_, _) => ErrorCode::InsufficientPermissions,
+
+            AppError::NotFound(_) => ErrorCode::ObjectNotFound,
 
             AppError::InternalError(_) => ErrorCode::InternalError,
             AppError::UnexpectedError(_) => ErrorCode::UnexpectedError,
@@ -521,6 +531,12 @@ impl ErrorResponse {
 impl std::fmt::Display for ErrorResponse {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "[{}] {}", self.code, self.message)
+    }
+}
+
+impl From<AppError> for ErrorResponse {
+    fn from(err: AppError) -> Self {
+        err.to_response()
     }
 }
 

@@ -12,10 +12,14 @@ import {
     Trash2,
     ArrowUp,
     ArrowDown,
+    Lock,
+    Tags,
+    History,
 } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 
+import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -255,21 +259,29 @@ export function BucketList({ buckets, loading = false, error = null, connectionI
 
             <div className='flex-1 rounded-md border bg-card'>
                 {filteredAndSortedBuckets.length === 0 ? (
-                    <div className='flex h-full flex-col items-center justify-center p-8 text-center text-muted-foreground'>
-                        <div className='mb-4 rounded-full bg-muted/50 p-4'>
-                            {filterConfig.searchText || filterConfig.region ? <Search className='size-8' /> : <Database className='size-8' />}
-                        </div>
-                        <div className='space-y-1'>
-                            <p className='font-medium text-foreground'>
-                                {filterConfig.searchText || filterConfig.region ? 'No matches found' : 'No buckets found'}
-                            </p>
-                            <p className='text-sm'>
-                                {filterConfig.searchText || filterConfig.region
-                                    ? 'Try adjusting your search or filter criteria'
-                                    : 'Create your first bucket to get started'}
-                            </p>
-                        </div>
-                    </div>
+                    filterConfig.searchText || filterConfig.region ? (
+                        <EmptyState
+                            variant='no-results'
+                            icon={Search}
+                            title='No buckets match'
+                            description='Try adjusting your search or filter criteria to find your buckets.'
+                            tips={undefined}
+                            data-testid='bucket-search-empty-state'
+                        />
+                    ) : (
+                        <EmptyState
+                            variant='no-buckets'
+                            action={
+                                connectionId && onCreateBucket
+                                    ? {
+                                          label: 'Create Bucket',
+                                          onClick: handleOpenCreateDialog,
+                                      }
+                                    : undefined
+                            }
+                            data-testid='bucket-empty-state'
+                        />
+                    )
                 ) : viewMode === 'list' ? (
                     <Table>
                         <TableHeader>
@@ -311,6 +323,18 @@ export function BucketList({ buckets, loading = false, error = null, connectionI
                                                 <DropdownMenuItem onClick={() => onBucketAction?.(bucket, 'properties')}>
                                                     <Settings className='mr-2 size-4' />
                                                     Properties
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => onBucketAction?.(bucket, 'encryption')}>
+                                                    <Lock className='mr-2 size-4' />
+                                                    Encryption
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => onBucketAction?.(bucket, 'tagging')}>
+                                                    <Tags className='mr-2 size-4' />
+                                                    Tags
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => onBucketAction?.(bucket, 'versioning')}>
+                                                    <History className='mr-2 size-4' />
+                                                    Versioning
                                                 </DropdownMenuItem>
                                                 <DropdownMenuItem onClick={() => onBucketAction?.(bucket, 'copy-name')}>
                                                     <Copy className='mr-2 size-4' />
@@ -370,6 +394,18 @@ export function BucketList({ buckets, loading = false, error = null, connectionI
                                                 <DropdownMenuItem onClick={() => onBucketAction?.(bucket, 'properties')}>
                                                     <Settings className='mr-2 size-4' />
                                                     Properties
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => onBucketAction?.(bucket, 'encryption')}>
+                                                    <Lock className='mr-2 size-4' />
+                                                    Encryption
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => onBucketAction?.(bucket, 'tagging')}>
+                                                    <Tags className='mr-2 size-4' />
+                                                    Tags
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => onBucketAction?.(bucket, 'versioning')}>
+                                                    <History className='mr-2 size-4' />
+                                                    Versioning
                                                 </DropdownMenuItem>
                                                 <DropdownMenuItem onClick={() => onBucketAction?.(bucket, 'copy-name')}>
                                                     <Copy className='mr-2 size-4' />

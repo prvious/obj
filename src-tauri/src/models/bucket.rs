@@ -136,6 +136,328 @@ pub struct GetBucketPropertiesResponse {
     pub tags: Vec<BucketTag>,
 }
 
+/// Server-Side Encryption algorithm type
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum EncryptionAlgorithm {
+    /// AES-256 encryption (SSE-S3)
+    #[serde(rename = "AES256")]
+    Aes256,
+    /// AWS KMS encryption (SSE-KMS)
+    #[serde(rename = "aws:kms")]
+    AwsKms,
+    /// AWS KMS encryption with dual-layer (DSSE-KMS)
+    #[serde(rename = "aws:kms:dsse")]
+    AwsKmsDsse,
+}
+
+impl EncryptionAlgorithm {
+    /// Convert to display string
+    pub fn as_display_str(&self) -> &'static str {
+        match self {
+            EncryptionAlgorithm::Aes256 => "AES-256 (SSE-S3)",
+            EncryptionAlgorithm::AwsKms => "AWS KMS (SSE-KMS)",
+            EncryptionAlgorithm::AwsKmsDsse => "AWS KMS DSSE (DSSE-KMS)",
+        }
+    }
+}
+
+/// Input for getting bucket encryption configuration
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GetBucketEncryptionInput {
+    /// The bucket name
+    pub bucket_name: String,
+    /// Connection ID to use for the S3 operation
+    pub connection_id: String,
+}
+
+/// Detailed bucket encryption configuration response
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GetBucketEncryptionResponse {
+    /// The bucket name
+    pub bucket_name: String,
+    /// Whether encryption is enabled
+    pub enabled: bool,
+    /// Encryption algorithm
+    pub algorithm: Option<String>,
+    /// KMS key ID if using KMS encryption
+    pub kms_key_id: Option<String>,
+    /// Whether bucket key is enabled (reduces KMS costs)
+    pub bucket_key_enabled: bool,
+}
+
+/// Input for setting bucket encryption configuration
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PutBucketEncryptionInput {
+    /// The bucket name
+    pub bucket_name: String,
+    /// Connection ID to use for the S3 operation
+    pub connection_id: String,
+    /// Encryption algorithm to use
+    pub algorithm: EncryptionAlgorithm,
+    /// KMS key ID (required for SSE-KMS, optional for DSSE-KMS)
+    pub kms_key_id: Option<String>,
+    /// Enable bucket key to reduce KMS costs
+    pub bucket_key_enabled: Option<bool>,
+}
+
+/// Response from setting bucket encryption
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PutBucketEncryptionResponse {
+    /// The bucket name
+    pub bucket_name: String,
+    /// The encryption algorithm that was set
+    pub algorithm: String,
+    /// KMS key ID if using KMS encryption
+    pub kms_key_id: Option<String>,
+    /// Whether bucket key is enabled
+    pub bucket_key_enabled: bool,
+}
+
+/// Input for deleting bucket encryption configuration
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeleteBucketEncryptionInput {
+    /// The bucket name
+    pub bucket_name: String,
+    /// Connection ID to use for the S3 operation
+    pub connection_id: String,
+}
+
+/// Input for getting bucket tagging
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GetBucketTaggingInput {
+    /// The bucket name
+    pub bucket_name: String,
+    /// Connection ID to use for the S3 operation
+    pub connection_id: String,
+}
+
+/// Response from getting bucket tagging
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GetBucketTaggingResponse {
+    /// The bucket name
+    pub bucket_name: String,
+    /// Bucket tags
+    pub tags: Vec<BucketTag>,
+}
+
+/// Input for setting bucket tagging
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PutBucketTaggingInput {
+    /// The bucket name
+    pub bucket_name: String,
+    /// Connection ID to use for the S3 operation
+    pub connection_id: String,
+    /// Tags to set on the bucket
+    pub tags: Vec<BucketTag>,
+}
+
+/// Response from setting bucket tagging
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PutBucketTaggingResponse {
+    /// The bucket name
+    pub bucket_name: String,
+    /// Number of tags that were set
+    pub tags_count: usize,
+}
+
+/// Input for deleting bucket tagging
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeleteBucketTaggingInput {
+    /// The bucket name
+    pub bucket_name: String,
+    /// Connection ID to use for the S3 operation
+    pub connection_id: String,
+}
+
+/// Input for getting bucket versioning status
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GetBucketVersioningInput {
+    /// The bucket name
+    pub bucket_name: String,
+    /// Connection ID to use for the S3 operation
+    pub connection_id: String,
+}
+
+/// Response from getting bucket versioning
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GetBucketVersioningResponse {
+    /// The bucket name
+    pub bucket_name: String,
+    /// Versioning status
+    pub status: VersioningStatus,
+    /// MFA Delete status (if enabled)
+    pub mfa_delete: Option<bool>,
+}
+
+/// Input for setting bucket versioning status
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PutBucketVersioningInput {
+    /// The bucket name
+    pub bucket_name: String,
+    /// Connection ID to use for the S3 operation
+    pub connection_id: String,
+    /// Whether to enable or suspend versioning
+    pub enable: bool,
+}
+
+/// Response from setting bucket versioning
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PutBucketVersioningResponse {
+    /// The bucket name
+    pub bucket_name: String,
+    /// The new versioning status
+    pub status: VersioningStatus,
+}
+
+/// Information about a specific object version
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ObjectVersionInfo {
+    /// Object key
+    pub key: String,
+    /// Version ID
+    pub version_id: String,
+    /// Whether this is the latest version
+    pub is_latest: bool,
+    /// Last modified date (ISO 8601 string)
+    pub last_modified: String,
+    /// ETag of this version
+    pub etag: Option<String>,
+    /// Size of this version in bytes
+    pub size: i64,
+    /// Storage class
+    pub storage_class: Option<String>,
+    /// Owner information
+    pub owner: Option<String>,
+}
+
+/// Information about a delete marker
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeleteMarkerInfo {
+    /// Object key
+    pub key: String,
+    /// Version ID
+    pub version_id: String,
+    /// Whether this is the latest version
+    pub is_latest: bool,
+    /// Last modified date (ISO 8601 string)
+    pub last_modified: String,
+    /// Owner information
+    pub owner: Option<String>,
+}
+
+/// Input for listing object versions
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListObjectVersionsInput {
+    /// The bucket name
+    pub bucket_name: String,
+    /// Connection ID to use for the S3 operation
+    pub connection_id: String,
+    /// Optional prefix to filter objects
+    pub prefix: Option<String>,
+    /// Optional delimiter for grouping
+    pub delimiter: Option<String>,
+    /// Optional key marker for pagination
+    pub key_marker: Option<String>,
+    /// Optional version ID marker for pagination
+    pub version_id_marker: Option<String>,
+    /// Maximum number of versions to return (default: 1000)
+    pub max_keys: Option<i32>,
+}
+
+/// Response from listing object versions
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListObjectVersionsResponse {
+    /// The bucket name
+    pub bucket_name: String,
+    /// Object versions
+    pub versions: Vec<ObjectVersionInfo>,
+    /// Delete markers
+    pub delete_markers: Vec<DeleteMarkerInfo>,
+    /// Common prefixes (folders)
+    pub common_prefixes: Vec<String>,
+    /// Key marker for the next page
+    pub next_key_marker: Option<String>,
+    /// Version ID marker for the next page
+    pub next_version_id_marker: Option<String>,
+    /// Whether there are more results
+    pub is_truncated: bool,
+}
+
+/// Input for deleting a specific object version
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeleteObjectVersionInput {
+    /// The bucket name
+    pub bucket_name: String,
+    /// Connection ID to use for the S3 operation
+    pub connection_id: String,
+    /// The object key
+    pub object_key: String,
+    /// The version ID to delete
+    pub version_id: String,
+}
+
+/// Response from deleting an object version
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeleteObjectVersionResponse {
+    /// The object key
+    pub object_key: String,
+    /// The version ID that was deleted
+    pub version_id: String,
+    /// Whether a delete marker was created
+    pub delete_marker: bool,
+    /// Version ID of the delete marker (if created)
+    pub delete_marker_version_id: Option<String>,
+}
+
+/// Input for restoring a previous version (by copying it to become the latest)
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreObjectVersionInput {
+    /// The bucket name
+    pub bucket_name: String,
+    /// Connection ID to use for the S3 operation
+    pub connection_id: String,
+    /// The object key
+    pub object_key: String,
+    /// The version ID to restore
+    pub version_id: String,
+}
+
+/// Response from restoring an object version
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreObjectVersionResponse {
+    /// The object key
+    pub object_key: String,
+    /// The version ID that was restored
+    pub restored_version_id: String,
+    /// The new version ID (after copy)
+    pub new_version_id: Option<String>,
+    /// ETag of the restored object
+    pub etag: Option<String>,
+}
+
 /// Bucket naming validation rules based on AWS S3 requirements
 pub mod validation {
     use regex::Regex;

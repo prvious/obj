@@ -57,7 +57,7 @@ export interface BucketListState {
 /**
  * Bucket action types
  */
-export type BucketAction = 'open' | 'delete' | 'properties' | 'copy-name';
+export type BucketAction = 'open' | 'delete' | 'properties' | 'copy-name' | 'encryption' | 'tagging' | 'versioning';
 
 /**
  * S3 Bucket Access Control List (ACL) options
@@ -227,4 +227,388 @@ export interface GetBucketPropertiesResponse {
     encryption: BucketEncryption;
     /** Bucket tags */
     tags: BucketTag[];
+}
+
+/**
+ * Server-Side Encryption algorithm types
+ */
+export type EncryptionAlgorithm = 'AES256' | 'aws:kms' | 'aws:kms:dsse';
+
+/**
+ * Input for getting bucket encryption configuration
+ */
+export interface GetBucketEncryptionInput {
+    /** The bucket name */
+    bucketName: string;
+    /** Connection ID to use for the S3 operation */
+    connectionId: string;
+}
+
+/**
+ * Detailed bucket encryption configuration response
+ */
+export interface GetBucketEncryptionResponse {
+    /** The bucket name */
+    bucketName: string;
+    /** Whether encryption is enabled */
+    enabled: boolean;
+    /** Encryption algorithm (e.g., "AES256", "aws:kms") */
+    algorithm?: string;
+    /** KMS key ID if using KMS encryption */
+    kmsKeyId?: string;
+    /** Whether bucket key is enabled (reduces KMS costs) */
+    bucketKeyEnabled: boolean;
+}
+
+/**
+ * Input for setting bucket encryption configuration
+ */
+export interface PutBucketEncryptionInput {
+    /** The bucket name */
+    bucketName: string;
+    /** Connection ID to use for the S3 operation */
+    connectionId: string;
+    /** Encryption algorithm to use */
+    algorithm: EncryptionAlgorithm;
+    /** KMS key ID (required for SSE-KMS, optional for DSSE-KMS) */
+    kmsKeyId?: string;
+    /** Enable bucket key to reduce KMS costs */
+    bucketKeyEnabled?: boolean;
+}
+
+/**
+ * Response from setting bucket encryption
+ */
+export interface PutBucketEncryptionResponse {
+    /** The bucket name */
+    bucketName: string;
+    /** The encryption algorithm that was set */
+    algorithm: string;
+    /** KMS key ID if using KMS encryption */
+    kmsKeyId?: string;
+    /** Whether bucket key is enabled */
+    bucketKeyEnabled: boolean;
+}
+
+/**
+ * Input for deleting bucket encryption configuration
+ */
+export interface DeleteBucketEncryptionInput {
+    /** The bucket name */
+    bucketName: string;
+    /** Connection ID to use for the S3 operation */
+    connectionId: string;
+}
+
+/**
+ * Encryption algorithm display information
+ */
+export const ENCRYPTION_ALGORITHMS = {
+    AES256: {
+        value: 'AES256' as const,
+        label: 'AES-256 (SSE-S3)',
+        description: 'Server-side encryption with Amazon S3-managed keys',
+        requiresKmsKey: false,
+    },
+    'aws:kms': {
+        value: 'aws:kms' as const,
+        label: 'AWS KMS (SSE-KMS)',
+        description: 'Server-side encryption with AWS KMS-managed keys',
+        requiresKmsKey: false, // Optional - uses aws/s3 default if not provided
+    },
+    'aws:kms:dsse': {
+        value: 'aws:kms:dsse' as const,
+        label: 'AWS KMS DSSE (DSSE-KMS)',
+        description: 'Dual-layer server-side encryption with AWS KMS-managed keys',
+        requiresKmsKey: false, // Optional
+    },
+} as const;
+
+/**
+ * Input for getting bucket tagging
+ */
+export interface GetBucketTaggingInput {
+    /** The bucket name */
+    bucketName: string;
+    /** Connection ID to use for the S3 operation */
+    connectionId: string;
+}
+
+/**
+ * Response from getting bucket tagging
+ */
+export interface GetBucketTaggingResponse {
+    /** The bucket name */
+    bucketName: string;
+    /** Bucket tags */
+    tags: BucketTag[];
+}
+
+/**
+ * Input for setting bucket tagging
+ */
+export interface PutBucketTaggingInput {
+    /** The bucket name */
+    bucketName: string;
+    /** Connection ID to use for the S3 operation */
+    connectionId: string;
+    /** Tags to set on the bucket */
+    tags: BucketTag[];
+}
+
+/**
+ * Response from setting bucket tagging
+ */
+export interface PutBucketTaggingResponse {
+    /** The bucket name */
+    bucketName: string;
+    /** Number of tags that were set */
+    tagsCount: number;
+}
+
+/**
+ * Input for deleting bucket tagging
+ */
+export interface DeleteBucketTaggingInput {
+    /** The bucket name */
+    bucketName: string;
+    /** Connection ID to use for the S3 operation */
+    connectionId: string;
+}
+
+/**
+ * Tag validation constants
+ */
+export const TAG_VALIDATION = {
+    /** Maximum number of tags per bucket */
+    maxTags: 50,
+    /** Maximum key length in characters */
+    maxKeyLength: 128,
+    /** Maximum value length in characters */
+    maxValueLength: 256,
+} as const;
+
+/**
+ * Validate a bucket tag
+ * @param tag The tag to validate
+ * @returns An error message if invalid, or null if valid
+ */
+export function validateBucketTag(tag: BucketTag): string | null {
+    if (!tag.key || tag.key.trim().length === 0) {
+        return 'Tag key cannot be empty';
+    }
+    if (tag.key.length > TAG_VALIDATION.maxKeyLength) {
+        return `Tag key exceeds maximum length of ${TAG_VALIDATION.maxKeyLength} characters`;
+    }
+    if (tag.value.length > TAG_VALIDATION.maxValueLength) {
+        return `Tag value exceeds maximum length of ${TAG_VALIDATION.maxValueLength} characters`;
+    }
+    return null;
+}
+
+/**
+ * Validate a set of bucket tags
+ * @param tags The tags to validate
+ * @returns An error message if invalid, or null if valid
+ */
+export function validateBucketTags(tags: BucketTag[]): string | null {
+    if (tags.length > TAG_VALIDATION.maxTags) {
+        return `Too many tags (${tags.length}). Maximum is ${TAG_VALIDATION.maxTags} tags per bucket`;
+    }
+
+    const seenKeys = new Set<string>();
+    for (const tag of tags) {
+        const error = validateBucketTag(tag);
+        if (error) {
+            return error;
+        }
+        if (seenKeys.has(tag.key)) {
+            return `Duplicate tag key: '${tag.key}'`;
+        }
+        seenKeys.add(tag.key);
+    }
+
+    return null;
+}
+
+// ============================================================================
+// Bucket Versioning Types
+// ============================================================================
+
+/**
+ * Input for getting bucket versioning status
+ */
+export interface GetBucketVersioningInput {
+    /** The bucket name */
+    bucketName: string;
+    /** Connection ID to use for the S3 operation */
+    connectionId: string;
+}
+
+/**
+ * Response from getting bucket versioning
+ */
+export interface GetBucketVersioningResponse {
+    /** The bucket name */
+    bucketName: string;
+    /** Versioning status */
+    status: VersioningStatus;
+    /** MFA Delete status (if enabled) */
+    mfaDelete?: boolean;
+}
+
+/**
+ * Input for setting bucket versioning status
+ */
+export interface PutBucketVersioningInput {
+    /** The bucket name */
+    bucketName: string;
+    /** Connection ID to use for the S3 operation */
+    connectionId: string;
+    /** Whether to enable or suspend versioning */
+    enable: boolean;
+}
+
+/**
+ * Response from setting bucket versioning
+ */
+export interface PutBucketVersioningResponse {
+    /** The bucket name */
+    bucketName: string;
+    /** The new versioning status */
+    status: VersioningStatus;
+}
+
+/**
+ * Information about a specific object version
+ */
+export interface ObjectVersionInfo {
+    /** Object key */
+    key: string;
+    /** Version ID */
+    versionId: string;
+    /** Whether this is the latest version */
+    isLatest: boolean;
+    /** Last modified date (ISO 8601 string) */
+    lastModified: string;
+    /** ETag of this version */
+    etag?: string;
+    /** Size of this version in bytes */
+    size: number;
+    /** Storage class */
+    storageClass?: string;
+    /** Owner information */
+    owner?: string;
+}
+
+/**
+ * Information about a delete marker
+ */
+export interface DeleteMarkerInfo {
+    /** Object key */
+    key: string;
+    /** Version ID */
+    versionId: string;
+    /** Whether this is the latest version */
+    isLatest: boolean;
+    /** Last modified date (ISO 8601 string) */
+    lastModified: string;
+    /** Owner information */
+    owner?: string;
+}
+
+/**
+ * Input for listing object versions
+ */
+export interface ListObjectVersionsInput {
+    /** The bucket name */
+    bucketName: string;
+    /** Connection ID to use for the S3 operation */
+    connectionId: string;
+    /** Optional prefix to filter objects */
+    prefix?: string;
+    /** Optional delimiter for grouping */
+    delimiter?: string;
+    /** Optional key marker for pagination */
+    keyMarker?: string;
+    /** Optional version ID marker for pagination */
+    versionIdMarker?: string;
+    /** Maximum number of versions to return (default: 1000) */
+    maxKeys?: number;
+}
+
+/**
+ * Response from listing object versions
+ */
+export interface ListObjectVersionsResponse {
+    /** The bucket name */
+    bucketName: string;
+    /** Object versions */
+    versions: ObjectVersionInfo[];
+    /** Delete markers */
+    deleteMarkers: DeleteMarkerInfo[];
+    /** Common prefixes (folders) */
+    commonPrefixes: string[];
+    /** Key marker for the next page */
+    nextKeyMarker?: string;
+    /** Version ID marker for the next page */
+    nextVersionIdMarker?: string;
+    /** Whether there are more results */
+    isTruncated: boolean;
+}
+
+/**
+ * Input for deleting a specific object version
+ */
+export interface DeleteObjectVersionInput {
+    /** The bucket name */
+    bucketName: string;
+    /** Connection ID to use for the S3 operation */
+    connectionId: string;
+    /** The object key */
+    objectKey: string;
+    /** The version ID to delete */
+    versionId: string;
+}
+
+/**
+ * Response from deleting an object version
+ */
+export interface DeleteObjectVersionResponse {
+    /** The object key */
+    objectKey: string;
+    /** The version ID that was deleted */
+    versionId: string;
+    /** Whether a delete marker was created */
+    deleteMarker: boolean;
+    /** Version ID of the delete marker (if created) */
+    deleteMarkerVersionId?: string;
+}
+
+/**
+ * Input for restoring a previous version
+ */
+export interface RestoreObjectVersionInput {
+    /** The bucket name */
+    bucketName: string;
+    /** Connection ID to use for the S3 operation */
+    connectionId: string;
+    /** The object key */
+    objectKey: string;
+    /** The version ID to restore */
+    versionId: string;
+}
+
+/**
+ * Response from restoring an object version
+ */
+export interface RestoreObjectVersionResponse {
+    /** The object key */
+    objectKey: string;
+    /** The version ID that was restored */
+    restoredVersionId: string;
+    /** The new version ID (after copy) */
+    newVersionId?: string;
+    /** ETag of the restored object */
+    etag?: string;
 }

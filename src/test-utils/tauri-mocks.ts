@@ -20,6 +20,10 @@ import type {
     DeleteObjectResult,
     GetBucketSizeInput,
     GetBucketSizeResponse,
+    RenameObjectInput,
+    RenameObjectResponse,
+    CopyObjectInput,
+    CopyObjectResponse,
 } from '../types/object';
 import type { StorageInfo } from '../types/storage';
 
@@ -39,6 +43,7 @@ export function createMockConnection(overrides: Partial<S3ConnectionSanitized> =
         accessKey: 'AKIAIOSFODNN7EXAMPLE',
         provider: 'AWS_S3',
         pathStyle: false,
+        profile: 'NONE',
         ...overrides,
     };
 }
@@ -445,6 +450,37 @@ const defaultIPCHandlers: IPCHandlers = {
             objectCount,
             formattedSize: formatMockSize(totalSize),
         } as GetBucketSizeResponse;
+    },
+
+    rename_object: (args) => {
+        const input = args.input as RenameObjectInput;
+        // Validate old and new keys are different
+        if (input.oldKey === input.newKey) {
+            throw new Error('New key must be different from the old key');
+        }
+        // Simulate successful rename (copy + delete)
+        return {
+            bucketName: input.bucketName,
+            oldKey: input.oldKey,
+            newKey: input.newKey,
+            etag: '"d41d8cd98f00b204e9800998ecf8427e"',
+            lastModified: new Date().toISOString(),
+        } as RenameObjectResponse;
+    },
+
+    copy_object: (args) => {
+        const input = args.input as CopyObjectInput;
+        // Simulate successful copy operation (used for storage class change)
+        return {
+            sourceBucket: input.sourceBucket,
+            sourceKey: input.sourceKey,
+            destinationBucket: input.destinationBucket,
+            destinationKey: input.destinationKey,
+            etag: '"d41d8cd98f00b204e9800998ecf8427e"',
+            lastModified: new Date().toISOString(),
+            sourceVersionId: undefined,
+            versionId: undefined,
+        } as CopyObjectResponse;
     },
 
     // Storage Commands

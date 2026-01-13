@@ -1,17 +1,47 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
-import { FolderOpen, File, Upload, FolderPlus, Download, Loader2, RefreshCw, Trash2, X, FolderUp, Search, Keyboard } from 'lucide-react';
+import {
+    FolderOpen,
+    File,
+    Upload,
+    FolderPlus,
+    Download,
+    Loader2,
+    RefreshCw,
+    Trash2,
+    X,
+    FolderUp,
+    Search,
+    Keyboard,
+    ChevronUp,
+    ChevronDown,
+    ChevronsUpDown,
+} from 'lucide-react';
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
+import { toast } from 'sonner';
 
 import { BucketBreadcrumb } from '@/components/bucket-breadcrumb';
+import { CompactEmptyState } from '@/components/empty-state';
 import { BulkDownloadOptionsDialog, type BulkDownloadOptions } from '@/components/bulk-download-options-dialog';
 import { BulkDownloadProgressDialog } from '@/components/bulk-download-progress-dialog';
+import { BulkObjectTaggingDialog } from '@/components/bulk-object-tagging-dialog';
 import { BulkUploadOptionsDialog, type BulkUploadOptions } from '@/components/bulk-upload-options-dialog';
 import { BulkUploadProgressDialog } from '@/components/bulk-upload-progress-dialog';
 import { CopyObjectsDialog } from '@/components/copy-objects-dialog';
 import { DeleteObjectsDialog } from '@/components/delete-objects-dialog';
+import { EditObjectMetadataDialog } from '@/components/edit-object-metadata-dialog';
+import { ImagePreviewDialog } from '@/components/image-preview-dialog';
+import { ObjectAclDialog } from '@/components/object-acl-dialog';
+import { ObjectFilterPanel } from '@/components/object-filter-panel';
+import { ObjectTaggingDialog } from '@/components/object-tagging-dialog';
+import { ObjectVersionsSheet } from '@/components/object-versions-sheet';
+import { PresignedUrlDialog } from '@/components/presigned-url-dialog';
+import { RenameObjectDialog } from '@/components/rename-object-dialog';
+import { ChangeStorageClassDialog } from '@/components/change-storage-class-dialog';
+import { TextPreviewDialog } from '@/components/text-preview-dialog';
+import { ViewObjectMetadataDialog } from '@/components/view-object-metadata-dialog';
 import { DownloadProgressDialog } from '@/components/download-progress-dialog';
 import { DropZoneOverlay } from '@/components/drop-zone-overlay';
 import { FolderDownloadOptionsDialog, type FolderDownloadOptions } from '@/components/folder-download-options-dialog';
@@ -30,6 +60,8 @@ import { validateConnection } from '@/lib/route-guards';
 import { downloadObject, downloadObjectsBulk, downloadFolder } from '@/types/download';
 import { uploadObject, uploadObjectsBulk, uploadFolder, type FileToUpload } from '@/types/upload';
 import type { ListObjectsInput, ListObjectsResponse, S3ObjectInfo, DeleteObjectsInput, DeleteObjectsResponse } from '@/types/object';
+import type { ObjectFilterConfig } from '@/types/filter';
+import { DEFAULT_FILTER_CONFIG, sizeToBytes, hasActiveFilters } from '@/types/filter';
 
 interface BucketSearchParams {
     prefix?: string;
@@ -66,8 +98,58 @@ interface BucketItem {
     size: string;
     /** Formatted last modified date */
     lastModified: string;
+    /** Raw last modified ISO string for sorting */
+    lastModifiedRaw: string;
+    /** Size in bytes for sorting */
+    sizeBytes: number;
     /** Storage class (e.g., STANDARD, GLACIER) */
     storageClass: string;
+}
+
+/** Sortable column identifiers */
+type SortColumn = 'name' | 'size' | 'lastModified' | 'storageClass';
+
+/** Sort direction */
+type SortDirection = 'asc' | 'desc';
+
+/** Sort state */
+interface SortState {
+    column: SortColumn;
+    direction: SortDirection;
+}
+
+/** Local storage key for persisting sort preferences */
+const SORT_PREFERENCE_KEY = 'obj-bucket-sort-preference';
+
+/** Default sort state */
+const DEFAULT_SORT: SortState = { column: 'name', direction: 'asc' };
+
+/** Load sort preference from localStorage */
+function loadSortPreference(): SortState {
+    try {
+        const stored = localStorage.getItem(SORT_PREFERENCE_KEY);
+        if (stored) {
+            const parsed = JSON.parse(stored) as SortState;
+            // Validate the parsed values
+            const validColumns: SortColumn[] = ['name', 'size', 'lastModified', 'storageClass'];
+            const validDirections: SortDirection[] = ['asc', 'desc'];
+            if (validColumns.includes(parsed.column) && validDirections.includes(parsed.direction)) {
+                return parsed;
+            }
+        }
+    } catch {
+        // Ignore parsing errors
+    }
+    return DEFAULT_SORT;
+}
+
+/** Save sort preference to localStorage */
+function saveSortPreference(sort: SortState): void {
+    try {
+        localStorage.setItem(SORT_PREFERENCE_KEY, JSON.stringify(sort));
+    } catch {
+        // Ignore storage errors
+    }
 }
 
 /** Format bytes to human-readable string */
@@ -184,8 +266,57 @@ function BucketViewPage() {
     const [isSearchVisible, setIsSearchVisible] = useState(false);
     const searchInputRef = useRef<HTMLInputElement>(null);
 
+    // Sort state - persisted to localStorage
+    const [sortState, setSortState] = useState<SortState>(loadSortPreference);
+
+    // Advanced filter state
+    const [advancedFilterConfig, setAdvancedFilterConfig] = useState<ObjectFilterConfig>(DEFAULT_FILTER_CONFIG);
+
     // Keyboard shortcuts help dialog state
     const [shortcutsDialogOpen, setShortcutsDialogOpen] = useState(false);
+
+    // Edit metadata dialog state
+    const [editMetadataDialogOpen, setEditMetadataDialogOpen] = useState(false);
+    const [objectToEditMetadata, setObjectToEditMetadata] = useState<BucketItem | null>(null);
+
+    // View metadata dialog state
+    const [viewMetadataDialogOpen, setViewMetadataDialogOpen] = useState(false);
+    const [objectToViewMetadata, setObjectToViewMetadata] = useState<BucketItem | null>(null);
+
+    // Image preview dialog state
+    const [imagePreviewDialogOpen, setImagePreviewDialogOpen] = useState(false);
+    const [objectToPreview, setObjectToPreview] = useState<BucketItem | null>(null);
+
+    // Text preview dialog state
+    const [textPreviewDialogOpen, setTextPreviewDialogOpen] = useState(false);
+    const [objectToTextPreview, setObjectToTextPreview] = useState<BucketItem | null>(null);
+
+    // Presigned URL dialog state
+    const [presignedUrlDialogOpen, setPresignedUrlDialogOpen] = useState(false);
+    const [objectForPresignedUrl, setObjectForPresignedUrl] = useState<BucketItem | null>(null);
+
+    // Object versions sheet state
+    const [versionsSheetOpen, setVersionsSheetOpen] = useState(false);
+    const [objectForVersions, setObjectForVersions] = useState<BucketItem | null>(null);
+
+    // Object ACL dialog state
+    const [aclDialogOpen, setAclDialogOpen] = useState(false);
+    const [objectForAcl, setObjectForAcl] = useState<BucketItem | null>(null);
+
+    // Object tagging dialog state
+    const [taggingDialogOpen, setTaggingDialogOpen] = useState(false);
+    const [objectForTagging, setObjectForTagging] = useState<BucketItem | null>(null);
+
+    // Bulk tagging dialog state
+    const [bulkTaggingDialogOpen, setBulkTaggingDialogOpen] = useState(false);
+
+    // Rename dialog state
+    const [renameDialogOpen, setRenameDialogOpen] = useState(false);
+    const [objectToRename, setObjectToRename] = useState<BucketItem | null>(null);
+
+    // Change storage class dialog state
+    const [storageClassDialogOpen, setStorageClassDialogOpen] = useState(false);
+    const [objectForStorageClass, setObjectForStorageClass] = useState<BucketItem | null>(null);
 
     // Fetch objects with pagination support
     const fetchObjects = useCallback(
@@ -216,6 +347,8 @@ function BucketViewPage() {
                     type: 'folder' as const,
                     size: '-',
                     lastModified: '-',
+                    lastModifiedRaw: '',
+                    sizeBytes: 0,
                     storageClass: '-',
                 }));
 
@@ -231,6 +364,8 @@ function BucketViewPage() {
                         type: 'file' as const,
                         size: formatSize(obj.size),
                         lastModified: formatDate(obj.lastModified),
+                        lastModifiedRaw: obj.lastModified,
+                        sizeBytes: obj.size,
                         storageClass: obj.storageClass ?? 'STANDARD',
                     }));
 
@@ -522,12 +657,145 @@ function BucketViewPage() {
     // Get file items only (for selection purposes)
     const fileItems = useMemo(() => items.filter((item) => item.type === 'file'), [items]);
 
-    // Filter items based on search input
+    // Filter items based on search input and advanced filters
     const filteredItems = useMemo(() => {
-        if (!searchFilter.trim()) return items;
-        const lowerFilter = searchFilter.toLowerCase();
-        return items.filter((item) => item.displayName.toLowerCase().includes(lowerFilter));
-    }, [items, searchFilter]);
+        let result = items;
+
+        // Apply basic search filter (legacy search bar)
+        if (searchFilter.trim()) {
+            const lowerFilter = searchFilter.toLowerCase();
+            result = result.filter((item) => item.displayName.toLowerCase().startsWith(lowerFilter));
+        }
+
+        // Apply advanced filters if any are active
+        if (hasActiveFilters(advancedFilterConfig)) {
+            result = result.filter((item) => {
+                // Folders are always shown (not filtered by advanced filters)
+                if (item.type === 'folder') return true;
+
+                const checks: boolean[] = [];
+
+                // Name filter
+                if (advancedFilterConfig.nameFilter?.trim()) {
+                    const lowerName = item.displayName.toLowerCase();
+                    const lowerFilter = advancedFilterConfig.nameFilter.toLowerCase();
+                    let nameMatch = false;
+                    switch (advancedFilterConfig.nameMatchMode) {
+                        case 'starts-with':
+                            nameMatch = lowerName.startsWith(lowerFilter);
+                            break;
+                        case 'contains':
+                            nameMatch = lowerName.includes(lowerFilter);
+                            break;
+                        case 'ends-with':
+                            nameMatch = lowerName.endsWith(lowerFilter);
+                            break;
+                        case 'exact':
+                            nameMatch = lowerName === lowerFilter;
+                            break;
+                        default:
+                            nameMatch = lowerName.startsWith(lowerFilter);
+                    }
+                    checks.push(nameMatch);
+                }
+
+                // Size range filter
+                if (advancedFilterConfig.sizeRange?.minValue !== undefined || advancedFilterConfig.sizeRange?.maxValue !== undefined) {
+                    const minBytes =
+                        advancedFilterConfig.sizeRange?.minValue !== undefined
+                            ? sizeToBytes(advancedFilterConfig.sizeRange.minValue, advancedFilterConfig.sizeRange.minUnit)
+                            : 0;
+                    const maxBytes =
+                        advancedFilterConfig.sizeRange?.maxValue !== undefined
+                            ? sizeToBytes(advancedFilterConfig.sizeRange.maxValue, advancedFilterConfig.sizeRange.maxUnit)
+                            : Infinity;
+                    checks.push(item.sizeBytes >= minBytes && item.sizeBytes <= maxBytes);
+                }
+
+                // Date range filter
+                if (advancedFilterConfig.dateRange?.startDate || advancedFilterConfig.dateRange?.endDate) {
+                    if (item.lastModifiedRaw) {
+                        const itemDate = new Date(item.lastModifiedRaw);
+                        let dateMatch = true;
+                        if (advancedFilterConfig.dateRange.startDate) {
+                            const startDate = new Date(advancedFilterConfig.dateRange.startDate);
+                            startDate.setHours(0, 0, 0, 0);
+                            dateMatch = dateMatch && itemDate >= startDate;
+                        }
+                        if (advancedFilterConfig.dateRange.endDate) {
+                            const endDate = new Date(advancedFilterConfig.dateRange.endDate);
+                            endDate.setHours(23, 59, 59, 999);
+                            dateMatch = dateMatch && itemDate <= endDate;
+                        }
+                        checks.push(dateMatch);
+                    } else {
+                        checks.push(false);
+                    }
+                }
+
+                // Storage class filter
+                if ((advancedFilterConfig.storageClasses?.length ?? 0) > 0) {
+                    checks.push(advancedFilterConfig.storageClasses!.includes(item.storageClass as never));
+                }
+
+                // Extension filter
+                if ((advancedFilterConfig.extensions?.length ?? 0) > 0) {
+                    const extension = item.displayName.split('.').pop()?.toLowerCase() ?? '';
+                    checks.push(advancedFilterConfig.extensions!.includes(extension));
+                }
+
+                // Apply logic (AND/OR)
+                if (checks.length === 0) return true;
+                return advancedFilterConfig.logic === 'AND' ? checks.every((c) => c) : checks.some((c) => c);
+            });
+        }
+
+        return result;
+    }, [items, searchFilter, advancedFilterConfig]);
+
+    // Sort filtered items - folders first, then files sorted by selected column
+    const sortedItems = useMemo(() => {
+        const folders = filteredItems.filter((item) => item.type === 'folder');
+        const files = filteredItems.filter((item) => item.type === 'file');
+
+        // Sort folders alphabetically by name (always)
+        const sortedFolders = [...folders].sort((a, b) => a.displayName.localeCompare(b.displayName));
+
+        // Sort files by the selected column
+        const sortedFiles = [...files].sort((a, b) => {
+            let comparison = 0;
+
+            switch (sortState.column) {
+                case 'name':
+                    comparison = a.displayName.localeCompare(b.displayName);
+                    break;
+                case 'size':
+                    comparison = a.sizeBytes - b.sizeBytes;
+                    break;
+                case 'lastModified':
+                    // Compare ISO date strings (they sort correctly as strings)
+                    comparison = a.lastModifiedRaw.localeCompare(b.lastModifiedRaw);
+                    break;
+                case 'storageClass':
+                    comparison = a.storageClass.localeCompare(b.storageClass);
+                    break;
+            }
+
+            return sortState.direction === 'asc' ? comparison : -comparison;
+        });
+
+        return [...sortedFolders, ...sortedFiles];
+    }, [filteredItems, sortState]);
+
+    // Handle column header click for sorting
+    const handleSort = useCallback((column: SortColumn) => {
+        setSortState((prev) => {
+            const newState: SortState =
+                prev.column === column ? { column, direction: prev.direction === 'asc' ? 'desc' : 'asc' } : { column, direction: 'asc' };
+            saveSortPreference(newState);
+            return newState;
+        });
+    }, []);
 
     // Check if any dialog is open (to disable shortcuts)
     const isAnyDialogOpen = useMemo(
@@ -546,7 +814,14 @@ function BucketViewPage() {
             folderDownloadDialogOpen ||
             folderUploadOptionsOpen ||
             folderUploadDialogOpen ||
-            shortcutsDialogOpen,
+            shortcutsDialogOpen ||
+            imagePreviewDialogOpen ||
+            textPreviewDialogOpen ||
+            presignedUrlDialogOpen ||
+            versionsSheetOpen ||
+            aclDialogOpen ||
+            renameDialogOpen ||
+            storageClassDialogOpen,
         [
             deleteDialogOpen,
             copyDialogOpen,
@@ -563,6 +838,13 @@ function BucketViewPage() {
             folderUploadOptionsOpen,
             folderUploadDialogOpen,
             shortcutsDialogOpen,
+            imagePreviewDialogOpen,
+            textPreviewDialogOpen,
+            presignedUrlDialogOpen,
+            versionsSheetOpen,
+            aclDialogOpen,
+            renameDialogOpen,
+            storageClassDialogOpen,
         ],
     );
 
@@ -886,6 +1168,85 @@ function BucketViewPage() {
         setMoveDialogOpen(true);
     }, []);
 
+    // Open edit metadata dialog for a single object
+    const handleEditMetadata = useCallback((item: BucketItem) => {
+        setObjectToEditMetadata(item);
+        setEditMetadataDialogOpen(true);
+    }, []);
+
+    // Open view metadata dialog for a single object
+    const handleViewMetadata = useCallback((item: BucketItem) => {
+        setObjectToViewMetadata(item);
+        setViewMetadataDialogOpen(true);
+    }, []);
+
+    // Open image preview dialog for an image file
+    const handlePreview = useCallback((item: BucketItem) => {
+        setObjectToPreview(item);
+        setImagePreviewDialogOpen(true);
+    }, []);
+
+    // Open text preview dialog for a text file
+    const handleTextPreview = useCallback((item: BucketItem) => {
+        setObjectToTextPreview(item);
+        setTextPreviewDialogOpen(true);
+    }, []);
+
+    // Open presigned URL dialog for a file
+    const handleGetPresignedUrl = useCallback((item: BucketItem) => {
+        setObjectForPresignedUrl(item);
+        setPresignedUrlDialogOpen(true);
+    }, []);
+
+    // Open object versions sheet for a file
+    const handleViewVersions = useCallback((item: BucketItem) => {
+        setObjectForVersions(item);
+        setVersionsSheetOpen(true);
+    }, []);
+
+    // Open ACL dialog for a file
+    const handleManageAccess = useCallback((item: BucketItem) => {
+        setObjectForAcl(item);
+        setAclDialogOpen(true);
+    }, []);
+
+    // Open tagging dialog for a single file
+    const handleEditTags = useCallback((item: BucketItem) => {
+        setObjectForTagging(item);
+        setTaggingDialogOpen(true);
+    }, []);
+
+    // Open bulk tagging dialog for multiple selected files
+    const handleEditTagsSelected = useCallback(() => {
+        if (selectedKeys.size === 0) {
+            toast.error('No objects selected');
+            return;
+        }
+        setBulkTaggingDialogOpen(true);
+    }, [selectedKeys.size]);
+
+    // Open rename dialog for a single file
+    const handleRename = useCallback((item: BucketItem) => {
+        setObjectToRename(item);
+        setRenameDialogOpen(true);
+    }, []);
+
+    // Handle rename complete - refresh list
+    const handleRenameComplete = useCallback(() => {
+        fetchObjects(continuationTokens[currentPage - 1]);
+    }, [fetchObjects, continuationTokens, currentPage]);
+
+    // Open change storage class dialog for a single file
+    const handleChangeStorageClass = useCallback((item: BucketItem) => {
+        setObjectForStorageClass(item);
+        setStorageClassDialogOpen(true);
+    }, []);
+
+    // Handle storage class change complete - refresh list
+    const handleStorageClassComplete = useCallback(() => {
+        fetchObjects(continuationTokens[currentPage - 1]);
+    }, [fetchObjects, continuationTokens, currentPage]);
+
     // Close move dialog and refresh
     const handleCloseMoveDialog = useCallback(() => {
         setMoveDialogOpen(false);
@@ -1084,7 +1445,7 @@ function BucketViewPage() {
                         <Input
                             ref={searchInputRef}
                             type='text'
-                            placeholder='Filter by name...'
+                            placeholder='Filter by name prefix...'
                             value={searchFilter}
                             onChange={(e) => setSearchFilter(e.target.value)}
                             className='pl-8'
@@ -1110,21 +1471,36 @@ function BucketViewPage() {
                 </div>
             )}
 
-            {/* Quick search hint when not visible */}
-            {!isSearchVisible && items.length > 0 && (
-                <div className='flex items-center justify-end'>
-                    <button
-                        onClick={() => {
-                            setIsSearchVisible(true);
-                            setTimeout(() => searchInputRef.current?.focus(), 0);
-                        }}
-                        className='flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground'
-                        data-testid='search-hint'
-                    >
-                        <Search className='size-3' />
-                        <span>Search</span>
-                        <kbd className='rounded border border-border bg-muted px-1 py-0.5 font-mono text-[10px]'>{getModKey()}+F</kbd>
-                    </button>
+            {/* Filter Bar - Advanced filters and quick search hint */}
+            {items.length > 0 && (
+                <div className='flex items-center justify-between'>
+                    <div className='flex items-center gap-2'>
+                        <ObjectFilterPanel
+                            filterConfig={advancedFilterConfig}
+                            onFilterChange={setAdvancedFilterConfig}
+                            matchingCount={filteredItems.filter((i) => i.type === 'file').length}
+                            totalCount={items.filter((i) => i.type === 'file').length}
+                        />
+                        {hasActiveFilters(advancedFilterConfig) && (
+                            <span className='text-xs text-muted-foreground'>
+                                {filteredItems.length} of {items.length} items shown
+                            </span>
+                        )}
+                    </div>
+                    {!isSearchVisible && (
+                        <button
+                            onClick={() => {
+                                setIsSearchVisible(true);
+                                setTimeout(() => searchInputRef.current?.focus(), 0);
+                            }}
+                            className='flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground'
+                            data-testid='search-hint'
+                        >
+                            <Search className='size-3' />
+                            <span>Search</span>
+                            <kbd className='rounded border border-border bg-muted px-1 py-0.5 font-mono text-[10px]'>{getModKey()}+F</kbd>
+                        </button>
+                    )}
                 </div>
             )}
 
@@ -1195,22 +1571,97 @@ function BucketViewPage() {
                                         />
                                     )}
                                 </th>
-                                <th className='p-3 text-left text-sm font-medium'>Name</th>
-                                <th className='p-3 text-left text-sm font-medium'>Size</th>
-                                <th className='p-3 text-left text-sm font-medium'>Modified</th>
-                                <th className='p-3 text-left text-sm font-medium'>Storage Class</th>
+                                <th className='p-3 text-left text-sm font-medium'>
+                                    <button
+                                        onClick={() => handleSort('name')}
+                                        className='flex items-center gap-1 transition-colors hover:text-foreground'
+                                        data-testid='sort-name'
+                                    >
+                                        Name
+                                        {sortState.column === 'name' ? (
+                                            sortState.direction === 'asc' ? (
+                                                <ChevronUp className='size-4' />
+                                            ) : (
+                                                <ChevronDown className='size-4' />
+                                            )
+                                        ) : (
+                                            <ChevronsUpDown className='size-4 text-muted-foreground/50' />
+                                        )}
+                                    </button>
+                                </th>
+                                <th className='p-3 text-left text-sm font-medium'>
+                                    <button
+                                        onClick={() => handleSort('size')}
+                                        className='flex items-center gap-1 transition-colors hover:text-foreground'
+                                        data-testid='sort-size'
+                                    >
+                                        Size
+                                        {sortState.column === 'size' ? (
+                                            sortState.direction === 'asc' ? (
+                                                <ChevronUp className='size-4' />
+                                            ) : (
+                                                <ChevronDown className='size-4' />
+                                            )
+                                        ) : (
+                                            <ChevronsUpDown className='size-4 text-muted-foreground/50' />
+                                        )}
+                                    </button>
+                                </th>
+                                <th className='p-3 text-left text-sm font-medium'>
+                                    <button
+                                        onClick={() => handleSort('lastModified')}
+                                        className='flex items-center gap-1 transition-colors hover:text-foreground'
+                                        data-testid='sort-modified'
+                                    >
+                                        Modified
+                                        {sortState.column === 'lastModified' ? (
+                                            sortState.direction === 'asc' ? (
+                                                <ChevronUp className='size-4' />
+                                            ) : (
+                                                <ChevronDown className='size-4' />
+                                            )
+                                        ) : (
+                                            <ChevronsUpDown className='size-4 text-muted-foreground/50' />
+                                        )}
+                                    </button>
+                                </th>
+                                <th className='p-3 text-left text-sm font-medium'>
+                                    <button
+                                        onClick={() => handleSort('storageClass')}
+                                        className='flex items-center gap-1 transition-colors hover:text-foreground'
+                                        data-testid='sort-storage-class'
+                                    >
+                                        Storage Class
+                                        {sortState.column === 'storageClass' ? (
+                                            sortState.direction === 'asc' ? (
+                                                <ChevronUp className='size-4' />
+                                            ) : (
+                                                <ChevronDown className='size-4' />
+                                            )
+                                        ) : (
+                                            <ChevronsUpDown className='size-4 text-muted-foreground/50' />
+                                        )}
+                                    </button>
+                                </th>
                                 <th className='p-3 text-right text-sm font-medium'>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {filteredItems.length === 0 ? (
+                            {sortedItems.length === 0 ? (
                                 <tr>
-                                    <td colSpan={6} className='p-8 text-center text-sm text-muted-foreground' data-testid='empty-folder-message'>
-                                        {searchFilter ? 'No items match your search' : 'This folder is empty'}
+                                    <td colSpan={6} data-testid='empty-folder-message'>
+                                        <CompactEmptyState
+                                            variant={searchFilter || hasActiveFilters(advancedFilterConfig) ? 'search' : 'empty'}
+                                            message={
+                                                searchFilter || hasActiveFilters(advancedFilterConfig)
+                                                    ? 'No items match your search or filters'
+                                                    : 'This folder is empty. Upload files or create a folder to get started.'
+                                            }
+                                        />
                                     </td>
                                 </tr>
                             ) : (
-                                filteredItems.map((item) => {
+                                sortedItems.map((item) => {
                                     // Get the index in fileItems array for shift-click selection
                                     const fileIndex = item.type === 'file' ? fileItems.findIndex((f) => f.key === item.key) : -1;
                                     const isSelected = selectedKeys.has(item.key);
@@ -1231,6 +1682,17 @@ function BucketViewPage() {
                                             onMove={handleMoveSingle}
                                             onMoveSelected={handleMoveSelected}
                                             onDownloadFolder={handleFolderDownloadClick}
+                                            onEditMetadata={handleEditMetadata}
+                                            onViewMetadata={handleViewMetadata}
+                                            onPreview={handlePreview}
+                                            onTextPreview={handleTextPreview}
+                                            onGetPresignedUrl={handleGetPresignedUrl}
+                                            onViewVersions={handleViewVersions}
+                                            onManageAccess={handleManageAccess}
+                                            onEditTags={handleEditTags}
+                                            onEditTagsSelected={handleEditTagsSelected}
+                                            onRename={handleRename}
+                                            onChangeStorageClass={handleChangeStorageClass}
                                         >
                                             <tr
                                                 className={`${item.type === 'folder' ? 'cursor-pointer' : 'cursor-pointer select-none'} ${isSelected ? 'bg-primary/10' : ''} hover:bg-muted/50`}
@@ -1415,8 +1877,196 @@ function BucketViewPage() {
             {/* Keyboard Shortcuts Help Dialog */}
             <KeyboardShortcutsDialog isOpen={shortcutsDialogOpen} onClose={() => setShortcutsDialogOpen(false)} />
 
+            {/* Edit Object Metadata Dialog */}
+            {objectToEditMetadata && (
+                <EditObjectMetadataDialog
+                    isOpen={editMetadataDialogOpen}
+                    onClose={() => {
+                        setEditMetadataDialogOpen(false);
+                        setObjectToEditMetadata(null);
+                    }}
+                    bucketName={bucketName}
+                    connectionId={connectionId}
+                    objectKey={objectToEditMetadata.key}
+                    displayName={objectToEditMetadata.displayName}
+                    onMetadataUpdated={() => {
+                        // Refresh the object list to show any changes
+                        fetchObjects(continuationTokens[currentPage - 1]);
+                    }}
+                />
+            )}
+
+            {/* View Object Metadata Dialog */}
+            {objectToViewMetadata && (
+                <ViewObjectMetadataDialog
+                    isOpen={viewMetadataDialogOpen}
+                    onClose={() => {
+                        setViewMetadataDialogOpen(false);
+                        setObjectToViewMetadata(null);
+                    }}
+                    bucketName={bucketName}
+                    connectionId={connectionId}
+                    objectKey={objectToViewMetadata.key}
+                    displayName={objectToViewMetadata.displayName}
+                    onEditMetadata={() => {
+                        // Close view dialog and open edit dialog
+                        setViewMetadataDialogOpen(false);
+                        setObjectToEditMetadata(objectToViewMetadata);
+                        setEditMetadataDialogOpen(true);
+                        setObjectToViewMetadata(null);
+                    }}
+                    onEditTags={() => {
+                        // Close view dialog and open tags dialog
+                        setViewMetadataDialogOpen(false);
+                        setObjectForTagging(objectToViewMetadata);
+                        setTaggingDialogOpen(true);
+                        setObjectToViewMetadata(null);
+                    }}
+                />
+            )}
+
+            {/* Image Preview Dialog */}
+            {objectToPreview && (
+                <ImagePreviewDialog
+                    isOpen={imagePreviewDialogOpen}
+                    onClose={() => {
+                        setImagePreviewDialogOpen(false);
+                        setObjectToPreview(null);
+                    }}
+                    bucketName={bucketName}
+                    connectionId={connectionId}
+                    objectKey={objectToPreview.key}
+                    displayName={objectToPreview.displayName}
+                    onDownload={handleDownload}
+                />
+            )}
+
+            {/* Text Preview Dialog */}
+            {objectToTextPreview && (
+                <TextPreviewDialog
+                    isOpen={textPreviewDialogOpen}
+                    onClose={() => {
+                        setTextPreviewDialogOpen(false);
+                        setObjectToTextPreview(null);
+                    }}
+                    bucketName={bucketName}
+                    connectionId={connectionId}
+                    objectKey={objectToTextPreview.key}
+                    displayName={objectToTextPreview.displayName}
+                    onDownload={handleDownload}
+                />
+            )}
+
+            {/* Presigned URL Dialog */}
+            {objectForPresignedUrl && (
+                <PresignedUrlDialog
+                    isOpen={presignedUrlDialogOpen}
+                    onClose={() => {
+                        setPresignedUrlDialogOpen(false);
+                        setObjectForPresignedUrl(null);
+                    }}
+                    bucketName={bucketName}
+                    connectionId={connectionId}
+                    objectKey={objectForPresignedUrl.key}
+                    displayName={objectForPresignedUrl.displayName}
+                />
+            )}
+
             {/* Drag and Drop Overlay */}
             <DropZoneOverlay isVisible={isDragOver} />
+
+            {/* Object Versions Sheet */}
+            {objectForVersions && (
+                <ObjectVersionsSheet
+                    isOpen={versionsSheetOpen}
+                    bucketName={bucketName}
+                    objectKey={objectForVersions.key}
+                    connectionId={connectionId}
+                    onClose={() => {
+                        setVersionsSheetOpen(false);
+                        setObjectForVersions(null);
+                    }}
+                    onVersionRestored={() => {
+                        // Refresh the object list when a version is restored
+                        fetchObjects(continuationTokens[currentPage - 1]);
+                    }}
+                />
+            )}
+
+            {/* Object ACL Dialog */}
+            {objectForAcl && (
+                <ObjectAclDialog
+                    isOpen={aclDialogOpen}
+                    onClose={() => {
+                        setAclDialogOpen(false);
+                        setObjectForAcl(null);
+                    }}
+                    bucketName={bucketName}
+                    connectionId={connectionId}
+                    objectKey={objectForAcl.key}
+                    displayName={objectForAcl.displayName}
+                    onAclUpdated={() => {
+                        // No need to refresh object list as ACL changes don't affect the listing
+                    }}
+                />
+            )}
+
+            {/* Object Tagging Dialog */}
+            {objectForTagging && (
+                <ObjectTaggingDialog
+                    isOpen={taggingDialogOpen}
+                    onClose={() => {
+                        setTaggingDialogOpen(false);
+                        setObjectForTagging(null);
+                    }}
+                    bucketName={bucketName}
+                    connectionId={connectionId}
+                    objectKey={objectForTagging.key}
+                />
+            )}
+
+            {/* Bulk Object Tagging Dialog */}
+            <BulkObjectTaggingDialog
+                isOpen={bulkTaggingDialogOpen}
+                onClose={() => setBulkTaggingDialogOpen(false)}
+                bucketName={bucketName}
+                connectionId={connectionId}
+                objectKeys={Array.from(selectedKeys)}
+            />
+
+            {/* Rename Object Dialog */}
+            {objectToRename && (
+                <RenameObjectDialog
+                    isOpen={renameDialogOpen}
+                    onClose={() => {
+                        setRenameDialogOpen(false);
+                        setObjectToRename(null);
+                    }}
+                    bucketName={bucketName}
+                    connectionId={connectionId}
+                    objectKey={objectToRename.key}
+                    displayName={objectToRename.displayName}
+                    currentPrefix={prefix}
+                    onRenamed={handleRenameComplete}
+                />
+            )}
+
+            {/* Change Storage Class Dialog */}
+            {objectForStorageClass && (
+                <ChangeStorageClassDialog
+                    isOpen={storageClassDialogOpen}
+                    onClose={() => {
+                        setStorageClassDialogOpen(false);
+                        setObjectForStorageClass(null);
+                    }}
+                    bucketName={bucketName}
+                    connectionId={connectionId}
+                    objectKey={objectForStorageClass.key}
+                    displayName={objectForStorageClass.displayName}
+                    currentStorageClass={objectForStorageClass.storageClass}
+                    onStorageClassUpdated={handleStorageClassComplete}
+                />
+            )}
         </div>
     );
 }

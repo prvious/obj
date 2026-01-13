@@ -12,10 +12,12 @@ import { PROVIDER_CONFIG, getProviderLogo } from '@/config/providers';
 import { useCreateConnection } from '@/hooks/queries';
 import { connectionFormSchema, getDefaultFormValues } from '@/lib/validation/connection-schema';
 import { saveActiveConnection } from '@/lib/active-connection';
-import type { CreateConnectionInput, S3Provider } from '@/types/connection';
+import type { ConnectionProfile, CreateConnectionInput, S3Provider } from '@/types/connection';
+import { PROFILE_CONFIGS, getAvailableProfiles } from '@/types/connection';
 import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldSeparator, FieldSet } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
+import { cn } from '@/lib/utils';
 
 export const Route = createFileRoute('/(credential-manager)/connections/new')({
     component: NewConnectionPage,
@@ -52,6 +54,7 @@ function NewConnectionPage() {
             accessKey: defaults.accessKey || '',
             secretKey: defaults.secretKey || '',
             pathStyle: defaults.pathStyle || false,
+            profile: 'NONE' as ConnectionProfile,
         },
         onSubmit: async ({ value }) => {
             try {
@@ -63,6 +66,7 @@ function NewConnectionPage() {
                     secretKey: value.secretKey,
                     provider: value.provider,
                     pathStyle: value.pathStyle,
+                    profile: value.profile,
                 };
 
                 const newConnection = await createMutation.mutateAsync(input);
@@ -389,6 +393,50 @@ function NewConnectionPage() {
                                                         </Field>
                                                     )}
                                                 </form.Field>
+
+                                                <FieldSeparator className='*:data-[slot=field-separator-content]:bg-card'>Organization</FieldSeparator>
+
+                                                {/* Profile Select */}
+                                                <form.Field name='profile'>
+                                                    {(field) => (
+                                                        <Field>
+                                                            <FieldLabel htmlFor={field.name}>Profile</FieldLabel>
+                                                            <Select
+                                                                value={field.state.value}
+                                                                onValueChange={(value) => {
+                                                                    if (value) field.handleChange(value as ConnectionProfile);
+                                                                }}
+                                                            >
+                                                                <SelectTrigger id={field.name}>
+                                                                    <SelectValue>{renderProfile}</SelectValue>
+                                                                </SelectTrigger>
+                                                                <SelectContent>
+                                                                    {getAvailableProfiles()
+                                                                        .filter((p) => p.value !== 'NONE')
+                                                                        .map((profileInfo) => (
+                                                                            <SelectItem key={profileInfo.value} value={profileInfo.value}>
+                                                                                <div className='flex items-center gap-2'>
+                                                                                    <span
+                                                                                        className={cn(
+                                                                                            'inline-block size-2 rounded-full',
+                                                                                            PROFILE_CONFIGS[profileInfo.value].bgColor,
+                                                                                            'border',
+                                                                                            PROFILE_CONFIGS[profileInfo.value].borderColor,
+                                                                                        )}
+                                                                                    />
+                                                                                    {profileInfo.label}
+                                                                                </div>
+                                                                            </SelectItem>
+                                                                        ))}
+                                                                    <SelectItem value='NONE'>
+                                                                        <span className='text-muted-foreground'>No Profile</span>
+                                                                    </SelectItem>
+                                                                </SelectContent>
+                                                            </Select>
+                                                            <FieldDescription>Organize connections by environment (Production, Staging, etc.)</FieldDescription>
+                                                        </Field>
+                                                    )}
+                                                </form.Field>
                                             </FieldGroup>
                                         </FieldSet>
                                     </TabsContent>
@@ -433,6 +481,17 @@ function NewConnectionPage() {
             <div className='flex items-center gap-2'>
                 {logo && <img src={logo} alt={config.label} className='size-4 object-contain' />}
                 <span>{config.label}</span>
+            </div>
+        );
+    }
+
+    function renderProfile(value: ConnectionProfile | null) {
+        if (!value || value === 'NONE') return <span className='text-muted-foreground'>No Profile</span>;
+        const profileInfo = PROFILE_CONFIGS[value];
+        return (
+            <div className='flex items-center gap-2'>
+                <span className={cn('inline-block size-2 rounded-full', profileInfo.bgColor, 'border', profileInfo.borderColor)} />
+                {profileInfo.label}
             </div>
         );
     }

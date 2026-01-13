@@ -6,6 +6,9 @@ import type { S3Bucket, BucketAction, CreateBucketInput } from '@/types';
 
 import { BucketList } from '@/components/bucket-list';
 import { BucketPropertiesDialog } from '@/components/bucket-properties-dialog';
+import { BucketEncryptionDialog } from '@/components/bucket-encryption-dialog';
+import { BucketTaggingDialog } from '@/components/bucket-tagging-dialog';
+import { BucketVersioningDialog } from '@/components/bucket-versioning-dialog';
 import { DeleteBucketDialog } from '@/components/delete-bucket-dialog';
 import { useBuckets, useCreateBucket, useDeleteBucket } from '@/hooks/queries';
 import { validateConnection } from '@/lib/route-guards';
@@ -34,6 +37,21 @@ function BucketsPage() {
     }>({ isOpen: false, bucket: null });
 
     const [propertiesDialogState, setPropertiesDialogState] = useState<{
+        isOpen: boolean;
+        bucket: S3Bucket | null;
+    }>({ isOpen: false, bucket: null });
+
+    const [encryptionDialogState, setEncryptionDialogState] = useState<{
+        isOpen: boolean;
+        bucket: S3Bucket | null;
+    }>({ isOpen: false, bucket: null });
+
+    const [taggingDialogState, setTaggingDialogState] = useState<{
+        isOpen: boolean;
+        bucket: S3Bucket | null;
+    }>({ isOpen: false, bucket: null });
+
+    const [versioningDialogState, setVersioningDialogState] = useState<{
         isOpen: boolean;
         bucket: S3Bucket | null;
     }>({ isOpen: false, bucket: null });
@@ -69,6 +87,15 @@ function BucketsPage() {
             case 'properties':
                 setPropertiesDialogState({ isOpen: true, bucket });
                 break;
+            case 'encryption':
+                setEncryptionDialogState({ isOpen: true, bucket });
+                break;
+            case 'tagging':
+                setTaggingDialogState({ isOpen: true, bucket });
+                break;
+            case 'versioning':
+                setVersioningDialogState({ isOpen: true, bucket });
+                break;
             case 'copy-name':
                 console.log(`Copied bucket name: ${bucket.name}`);
                 // Copy to clipboard if available
@@ -99,6 +126,18 @@ function BucketsPage() {
 
     const handleClosePropertiesDialog = () => {
         setPropertiesDialogState({ isOpen: false, bucket: null });
+    };
+
+    const handleCloseEncryptionDialog = () => {
+        setEncryptionDialogState({ isOpen: false, bucket: null });
+    };
+
+    const handleCloseTaggingDialog = () => {
+        setTaggingDialogState({ isOpen: false, bucket: null });
+    };
+
+    const handleCloseVersioningDialog = () => {
+        setVersioningDialogState({ isOpen: false, bucket: null });
     };
 
     const handleCreateBucket = async (input: CreateBucketInput): Promise<void> => {
@@ -142,6 +181,30 @@ function BucketsPage() {
                     bucket={propertiesDialogState.bucket}
                     connectionId={connectionId}
                     onClose={handleClosePropertiesDialog}
+                />
+
+                {/* Bucket Encryption Dialog */}
+                <BucketEncryptionDialog
+                    isOpen={encryptionDialogState.isOpen}
+                    bucket={encryptionDialogState.bucket}
+                    connectionId={connectionId}
+                    onClose={handleCloseEncryptionDialog}
+                />
+
+                {/* Bucket Tagging Dialog */}
+                <BucketTaggingDialog
+                    isOpen={taggingDialogState.isOpen}
+                    bucket={taggingDialogState.bucket}
+                    connectionId={connectionId}
+                    onClose={handleCloseTaggingDialog}
+                />
+
+                {/* Bucket Versioning Dialog */}
+                <BucketVersioningDialog
+                    isOpen={versioningDialogState.isOpen}
+                    bucket={versioningDialogState.bucket}
+                    connectionId={connectionId}
+                    onClose={handleCloseVersioningDialog}
                 />
             </div>
         </div>

@@ -9,6 +9,84 @@
 export type S3Provider = 'AWS_S3' | 'MINIO' | 'WASABI' | 'DIGITALOCEAN_SPACES' | 'BACKBLAZE' | 'CLOUDFLARE_R2' | 'CUSTOM';
 
 /**
+ * Connection profile for organizing connections
+ */
+export type ConnectionProfile = 'PRODUCTION' | 'STAGING' | 'DEVELOPMENT' | 'PERSONAL' | 'TESTING' | 'NONE';
+
+/**
+ * Profile display information
+ */
+export interface ProfileInfo {
+    value: ConnectionProfile;
+    label: string;
+    color: string;
+    bgColor: string;
+    borderColor: string;
+}
+
+/**
+ * Profile configurations with display values
+ */
+export const PROFILE_CONFIGS: Record<ConnectionProfile, ProfileInfo> = {
+    PRODUCTION: {
+        value: 'PRODUCTION',
+        label: 'Production',
+        color: 'text-red-700 dark:text-red-400',
+        bgColor: 'bg-red-100 dark:bg-red-950',
+        borderColor: 'border-red-200 dark:border-red-900',
+    },
+    STAGING: {
+        value: 'STAGING',
+        label: 'Staging',
+        color: 'text-amber-700 dark:text-amber-400',
+        bgColor: 'bg-amber-100 dark:bg-amber-950',
+        borderColor: 'border-amber-200 dark:border-amber-900',
+    },
+    DEVELOPMENT: {
+        value: 'DEVELOPMENT',
+        label: 'Development',
+        color: 'text-blue-700 dark:text-blue-400',
+        bgColor: 'bg-blue-100 dark:bg-blue-950',
+        borderColor: 'border-blue-200 dark:border-blue-900',
+    },
+    PERSONAL: {
+        value: 'PERSONAL',
+        label: 'Personal',
+        color: 'text-purple-700 dark:text-purple-400',
+        bgColor: 'bg-purple-100 dark:bg-purple-950',
+        borderColor: 'border-purple-200 dark:border-purple-900',
+    },
+    TESTING: {
+        value: 'TESTING',
+        label: 'Testing',
+        color: 'text-emerald-700 dark:text-emerald-400',
+        bgColor: 'bg-emerald-100 dark:bg-emerald-950',
+        borderColor: 'border-emerald-200 dark:border-emerald-900',
+    },
+    NONE: {
+        value: 'NONE',
+        label: 'No Profile',
+        color: 'text-muted-foreground',
+        bgColor: 'bg-muted',
+        borderColor: 'border-muted',
+    },
+};
+
+/**
+ * Get all available profiles
+ */
+export function getAvailableProfiles(): ProfileInfo[] {
+    return Object.values(PROFILE_CONFIGS);
+}
+
+/**
+ * Get profile info by value
+ */
+export function getProfileInfo(profile: ConnectionProfile): ProfileInfo {
+    return PROFILE_CONFIGS[profile] || PROFILE_CONFIGS.NONE;
+}
+
+/**
  * S3 connection credentials
  */
 export interface S3Credentials {
@@ -34,6 +112,8 @@ export interface S3ConnectionConfig {
     provider: S3Provider;
     /** Whether to use path-style URLs (required for some providers like MinIO) */
     pathStyle: boolean;
+    /** Profile for organizing connections (Production, Staging, etc.) */
+    profile: ConnectionProfile;
 }
 
 /**
@@ -48,6 +128,7 @@ export interface S3ConnectionSanitized {
     accessKey: string;
     provider: S3Provider;
     pathStyle: boolean;
+    profile: ConnectionProfile;
 }
 
 /**
@@ -61,6 +142,7 @@ export interface CreateConnectionInput {
     secretKey: string;
     provider: S3Provider;
     pathStyle?: boolean;
+    profile?: ConnectionProfile;
 }
 
 /**

@@ -3,8 +3,10 @@ import { Trash2, Pencil, Server, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Item, ItemMedia, ItemContent, ItemTitle, ItemDescription, ItemActions } from '@/components/ui/item';
 import { getProviderLabel, getProviderLogo } from '@/config/providers';
+import { cn } from '@/lib/utils';
 
 import type { S3ConnectionSanitized } from '../../types/connection';
+import { getProfileInfo } from '../../types/connection';
 
 export type ConnectionAction = 'edit' | 'delete' | 'connect';
 
@@ -16,6 +18,8 @@ interface ConnectionItemProps {
 export function ConnectionItem({ connection, onAction }: ConnectionItemProps) {
     const providerLabel = getProviderLabel(connection.provider);
     const providerLogo = getProviderLogo(connection.provider);
+    const profileInfo = getProfileInfo(connection.profile);
+    const hasProfile = connection.profile && connection.profile !== 'NONE';
 
     return (
         <Item
@@ -32,7 +36,24 @@ export function ConnectionItem({ connection, onAction }: ConnectionItemProps) {
 
             <ItemContent>
                 <ItemTitle className='line-clamp-1'>
-                    {connection.name} - <span className='text-muted-foreground'>{connection.region}</span>
+                    <span className='flex items-center gap-2'>
+                        {connection.name}
+                        {hasProfile && (
+                            <span
+                                className={cn(
+                                    'inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium',
+                                    profileInfo.bgColor,
+                                    profileInfo.color,
+                                    'border',
+                                    profileInfo.borderColor,
+                                )}
+                                data-testid='connection-profile-badge'
+                            >
+                                {profileInfo.label}
+                            </span>
+                        )}
+                        <span className='text-muted-foreground'>- {connection.region}</span>
+                    </span>
                 </ItemTitle>
                 <ItemDescription className='line-clamp-1'>{connection.endpoint}</ItemDescription>
             </ItemContent>
