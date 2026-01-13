@@ -112,6 +112,7 @@ function NewConnectionPage() {
                 <div className='w-full'>
                     <Card>
                         <form
+                            data-testid="connection-form"
                             onSubmit={(e) => {
                                 e.preventDefault();
                                 e.stopPropagation();
