@@ -167,6 +167,7 @@ export const config: WebdriverIO.Config = {
 
     /**
      * Gets executed once before all workers get launched.
+     * This is where we spawn tauri-driver ONCE for all workers.
      */
     onPrepare: function () {
         console.log('\n🚀 Starting Tauri E2E tests with WebdriverIO');
@@ -175,21 +176,15 @@ export const config: WebdriverIO.Config = {
         console.log(`   tauri-driver: ${TAURI_DRIVER_HOST}:${TAURI_DRIVER_PORT}`);
         console.log(`   Application: ${TAURI_APP_PATH}`);
         console.log(`   Auto-spawn tauri-driver: ${SPAWN_TAURI_DRIVER}\n`);
-    },
 
-    /**
-     * Gets executed before initializing the webdriver session and test framework.
-     * This is where we spawn tauri-driver if configured to do so.
-     */
-    beforeSession: function () {
         if (!SPAWN_TAURI_DRIVER) {
-            console.log('📡 tauri-driver managed externally (Docker/manual)');
+            console.log('📡 tauri-driver managed externally (Docker/manual)\n');
             return;
         }
 
         console.log('🔄 Starting tauri-driver...');
 
-        // Spawn tauri-driver process
+        // Spawn tauri-driver process ONCE for all test workers
         // tauri-driver is installed via cargo and should be in PATH after `cargo install tauri-driver`
         tauriDriver = spawn('tauri-driver', ['--port', String(TAURI_DRIVER_PORT)], {
             stdio: ['ignore', 'pipe', 'pipe'],
@@ -220,10 +215,17 @@ export const config: WebdriverIO.Config = {
         // Give tauri-driver time to start and bind to the port
         return new Promise<void>((resolve) => {
             setTimeout(() => {
-                console.log('✅ tauri-driver should be ready');
+                console.log('✅ tauri-driver should be ready\n');
                 resolve();
             }, 2000);
         });
+    },
+
+    /**
+     * Gets executed before initializing the webdriver session and test framework.
+     */
+    beforeSession: function () {
+        // tauri-driver is now spawned in onPrepare, so nothing to do here
     },
 
     /**
@@ -269,14 +271,9 @@ export const config: WebdriverIO.Config = {
 
     /**
      * Gets executed right after terminating the webdriver session.
-     * This is where we clean up tauri-driver if we spawned it.
      */
     afterSession: function () {
-        if (tauriDriver && !tauriDriver.killed) {
-            console.log('🛑 Stopping tauri-driver...');
-            tauriDriver.kill('SIGTERM');
-            tauriDriver = null;
-        }
+        // tauri-driver is cleaned up in onComplete, not per-session
     },
 
     /**
