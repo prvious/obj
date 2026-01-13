@@ -1,0 +1,50 @@
+# .dockerignore
+# Exclude files not needed for Docker e2e builds
+
+# Dependencies (will be installed in container)
+node_modules/
+
+# Build outputs (will be built in container)
+dist/
+src-tauri/target/
+
+# Git
+.git/
+.gitignore
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local environment
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Test coverage
+coverage/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Documentation (not needed for tests)
+*.md
+!README.md
+
+# Docker files (avoid recursive issues)
+Dockerfile*
+docker-compose*.yml
+!Dockerfile.e2e

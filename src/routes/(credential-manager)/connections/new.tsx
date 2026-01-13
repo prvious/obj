@@ -67,7 +67,7 @@ function NewConnectionPage() {
 
                 const newConnection = await createMutation.mutateAsync(input);
                 toast.success(`Connection "${value.name}" created successfully`);
-                saveActiveConnection(newConnection.id);
+                await saveActiveConnection(newConnection.id);
                 navigate({
                     to: '/$connectionId/buckets',
                     params: { connectionId: newConnection.id },

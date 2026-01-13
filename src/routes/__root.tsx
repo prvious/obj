@@ -10,6 +10,7 @@ export const Route = createRootRoute({
 
 function RootComponent() {
     // Load all connections from storage into memory on app startup
+    // Note: Startup routing is handled by Tauri before the window is created
     useLoadConnectionsToMemory();
 
     return (

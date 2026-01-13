@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import type { S3Bucket, BucketAction, CreateBucketInput } from '@/types';
 
 import { BucketList } from '@/components/bucket-list';
+import { BucketPropertiesDialog } from '@/components/bucket-properties-dialog';
 import { DeleteBucketDialog } from '@/components/delete-bucket-dialog';
 import { useBuckets, useCreateBucket, useDeleteBucket } from '@/hooks/queries';
 import { validateConnection } from '@/lib/route-guards';
@@ -26,9 +27,13 @@ export const Route = createFileRoute('/(app)/$connectionId/buckets/')({
 function BucketsPage() {
     const navigate = useNavigate();
     const { connectionId } = Route.useParams();
-    const { connection } = Route.useRouteContext();
 
     const [deleteDialogState, setDeleteDialogState] = useState<{
+        isOpen: boolean;
+        bucket: S3Bucket | null;
+    }>({ isOpen: false, bucket: null });
+
+    const [propertiesDialogState, setPropertiesDialogState] = useState<{
         isOpen: boolean;
         bucket: S3Bucket | null;
     }>({ isOpen: false, bucket: null });
@@ -62,10 +67,7 @@ function BucketsPage() {
                 setDeleteDialogState({ isOpen: true, bucket });
                 break;
             case 'properties':
-                console.log(`Properties for bucket: ${bucket.name}`, bucket);
-                toast.info(`Bucket properties for ${bucket.name}`, {
-                    description: 'Properties view coming soon',
-                });
+                setPropertiesDialogState({ isOpen: true, bucket });
                 break;
             case 'copy-name':
                 console.log(`Copied bucket name: ${bucket.name}`);
@@ -95,6 +97,10 @@ function BucketsPage() {
         setDeleteDialogState({ isOpen: false, bucket: null });
     };
 
+    const handleClosePropertiesDialog = () => {
+        setPropertiesDialogState({ isOpen: false, bucket: null });
+    };
+
     const handleCreateBucket = async (input: CreateBucketInput): Promise<void> => {
         try {
             await createBucketMutation.mutateAsync(input);
@@ -109,33 +115,35 @@ function BucketsPage() {
     };
 
     return (
-        <div data-testid='buckets-page'>
-            {/* Connection info */}
-            <div className='mb-4'>
-                <h2 className=''>{connection.name}</h2>
-                <p className=''>
-                    {connection.provider} • {connection.region}
-                </p>
+        <div data-testid='buckets-page' className='flex h-full flex-col'>
+            <div className='flex-1 overflow-auto'>
+                <BucketList
+                    buckets={buckets}
+                    loading={bucketsLoading}
+                    error={bucketsError instanceof Error ? bucketsError.message : bucketsError ? String(bucketsError) : null}
+                    connectionId={connectionId}
+                    onBucketAction={handleBucketAction}
+                    onCreateBucket={handleCreateBucket}
+                    onRefresh={() => fetchBuckets()}
+                />
+
+                {/* Delete Bucket Confirmation Dialog */}
+                <DeleteBucketDialog
+                    isOpen={deleteDialogState.isOpen}
+                    bucket={deleteDialogState.bucket}
+                    connectionId={connectionId}
+                    onClose={handleCloseDeleteDialog}
+                    onDeleteBucket={handleDeleteBucket}
+                />
+
+                {/* Bucket Properties Dialog */}
+                <BucketPropertiesDialog
+                    isOpen={propertiesDialogState.isOpen}
+                    bucket={propertiesDialogState.bucket}
+                    connectionId={connectionId}
+                    onClose={handleClosePropertiesDialog}
+                />
             </div>
-
-            <BucketList
-                buckets={buckets}
-                loading={bucketsLoading}
-                error={bucketsError instanceof Error ? bucketsError.message : bucketsError ? String(bucketsError) : null}
-                connectionId={connectionId}
-                onBucketAction={handleBucketAction}
-                onCreateBucket={handleCreateBucket}
-                onRefresh={() => fetchBuckets()}
-            />
-
-            {/* Delete Bucket Confirmation Dialog */}
-            <DeleteBucketDialog
-                isOpen={deleteDialogState.isOpen}
-                bucket={deleteDialogState.bucket}
-                connectionId={connectionId}
-                onClose={handleCloseDeleteDialog}
-                onDeleteBucket={handleDeleteBucket}
-            />
         </div>
     );
 }

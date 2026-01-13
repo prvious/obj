@@ -1,14 +1,29 @@
-import { Plus, Search, LayoutList, LayoutGrid, ArrowUpDown, RefreshCw, Database } from 'lucide-react';
+import {
+    Plus,
+    Search,
+    LayoutList,
+    LayoutGrid,
+    RefreshCw,
+    Database,
+    MoreHorizontal,
+    FolderOpen,
+    Settings,
+    Copy,
+    Trash2,
+    ArrowUp,
+    ArrowDown,
+} from 'lucide-react';
 import { useState, useMemo } from 'react';
+import { useNavigate } from '@tanstack/react-router';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 import type { S3Bucket, BucketSortConfig, BucketViewMode, BucketFilterConfig, BucketAction, CreateBucketInput } from '../types';
 
-import { BucketItem } from './bucket-item';
 import { CreateBucketDialog } from './create-bucket-dialog';
 
 interface BucketListProps {
@@ -31,6 +46,7 @@ export function BucketList({ buckets, loading = false, error = null, connectionI
         searchText: '',
     });
     const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+    const navigate = useNavigate();
 
     const filteredAndSortedBuckets = useMemo(() => {
         let result = [...buckets];
@@ -92,17 +108,40 @@ export function BucketList({ buckets, loading = false, error = null, connectionI
         }
     };
 
+    const handleRowClick = (bucket: S3Bucket) => {
+        if (onBucketAction) {
+            onBucketAction(bucket, 'open');
+        } else {
+            navigate({
+                to: '/$connectionId/buckets/$bucketName',
+                params: { connectionId: connectionId!, bucketName: bucket.name },
+            });
+        }
+    };
+
+    const toggleSort = (field: BucketSortConfig['field']) => {
+        setSortConfig((current) => ({
+            field,
+            direction: current.field === field && current.direction === 'asc' ? 'desc' : 'asc',
+        }));
+    };
+
+    const renderSortIcon = (field: BucketSortConfig['field']) => {
+        if (sortConfig.field !== field) return null;
+        return sortConfig.direction === 'asc' ? <ArrowUp className='ml-2 size-4' /> : <ArrowDown className='ml-2 size-4' />;
+    };
+
     if (loading) {
         return (
-            <div className=''>
-                <div className=''>
+            <div className='flex h-[400px] w-full items-center justify-center rounded-lg border border-dashed'>
+                <div className='flex flex-col items-center gap-2 text-muted-foreground'>
                     <div className='relative'>
-                        <div className='' />
-                        <Database className='' />
+                        <div className='absolute inset-0 animate-ping rounded-full bg-primary/20' />
+                        <Database className='size-8 animate-pulse text-primary' />
                     </div>
-                    <div className=''>
-                        <span className=''>Loading buckets</span>
-                        <span className=''>Please wait...</span>
+                    <div className='flex flex-col items-center gap-1'>
+                        <span className='font-semibold text-foreground'>Loading buckets</span>
+                        <span className='text-xs'>Please wait...</span>
                     </div>
                 </div>
             </div>
@@ -111,14 +150,14 @@ export function BucketList({ buckets, loading = false, error = null, connectionI
 
     if (error) {
         return (
-            <div className=''>
-                <div className=''>
-                    <div className=''>
+            <div className='flex h-[400px] w-full items-center justify-center rounded-lg border border-dashed border-destructive/50 bg-destructive/5'>
+                <div className='flex flex-col items-center gap-2 text-destructive'>
+                    <div className='flex size-12 items-center justify-center rounded-full bg-destructive/10'>
                         <span className='text-2xl'>⚠</span>
                     </div>
-                    <div className='space-y-1'>
-                        <span className=''>Error Loading Buckets</span>
-                        <span className=''>{error}</span>
+                    <div className='space-y-1 text-center'>
+                        <span className='block font-semibold'>Error Loading Buckets</span>
+                        <span className='text-sm text-destructive/80'>{error}</span>
                     </div>
                 </div>
             </div>
@@ -126,44 +165,11 @@ export function BucketList({ buckets, loading = false, error = null, connectionI
     }
 
     return (
-        <div className=''>
-            <div className='space-y-6'>
-                <div className=''>
-                    <div className='space-y-1'>
-                        <h1 className=''>S3 Buckets</h1>
-                        <p className=''>
-                            Manage your S3 storage buckets
-                            {buckets.length > 0 && ` · ${buckets.length} ${buckets.length === 1 ? 'bucket' : 'buckets'}`}
-                        </p>
-                    </div>
-                    <div className=''>
-                        {onRefresh && (
-                            <Button
-                                variant='outline'
-                                size='lg'
-                                onClick={onRefresh}
-                                data-testid='refresh-bucket-btn'
-                                title='Refresh bucket list'
-                                className='shadow-sm'
-                            >
-                                <RefreshCw className='' />
-                                Refresh
-                            </Button>
-                        )}
-                        {connectionId && onCreateBucket && (
-                            <Button onClick={handleOpenCreateDialog} size='lg' data-testid='open-create-bucket-btn' className='shadow-sm'>
-                                <Plus className='' />
-                                Create Bucket
-                            </Button>
-                        )}
-                    </div>
-                </div>
-
-                <Separator />
-
-                <div className=''>
-                    <div className=''>
-                        <Search className='' />
+        <div className='flex h-full flex-col gap-4'>
+            <div className='flex flex-col justify-between gap-4 sm:flex-row sm:items-center'>
+                <div className='flex items-center gap-2'>
+                    <div className='relative flex-1 sm:w-64'>
+                        <Search className='absolute top-2.5 left-2.5 size-4 text-muted-foreground' />
                         <Input
                             type='text'
                             placeholder='Search buckets...'
@@ -178,119 +184,214 @@ export function BucketList({ buckets, loading = false, error = null, connectionI
                             aria-label='Search buckets'
                         />
                     </div>
-
-                    <div className=''>
-                        {uniqueRegions.length > 1 && (
-                            <Select
-                                value={filterConfig.region || 'all'}
-                                onValueChange={(value) =>
-                                    setFilterConfig((prev) => ({
-                                        ...prev,
-                                        region: value === 'all' || !value ? undefined : value,
-                                    }))
-                                }
-                            >
-                                <SelectTrigger className='w-[180px]' aria-label='Filter by region'>
-                                    <SelectValue>All regions</SelectValue>
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value='all'>All regions</SelectItem>
-                                    {uniqueRegions.map((region) => (
-                                        <SelectItem key={region} value={region}>
-                                            {region}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        )}
-
+                    {uniqueRegions.length > 1 && (
                         <Select
-                            value={`${sortConfig.field}-${sortConfig.direction}`}
-                            onValueChange={(value) => {
-                                if (!value) return;
-                                const [field, direction] = value.split('-') as [BucketSortConfig['field'], 'asc' | 'desc'];
-                                setSortConfig({ field, direction });
-                            }}
+                            value={filterConfig.region || 'all'}
+                            onValueChange={(value) =>
+                                setFilterConfig((prev) => ({
+                                    ...prev,
+                                    region: value === 'all' || !value ? undefined : value,
+                                }))
+                            }
                         >
-                            <SelectTrigger className='w-[180px]'>
-                                <ArrowUpDown className='' />
-                                <SelectValue />
+                            <SelectTrigger className='w-[180px]' aria-label='Filter by region'>
+                                <SelectValue>All regions</SelectValue>
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value='name-asc'>Name (A-Z)</SelectItem>
-                                <SelectItem value='name-desc'>Name (Z-A)</SelectItem>
-                                <SelectItem value='createdAt-asc'>Date (Oldest)</SelectItem>
-                                <SelectItem value='createdAt-desc'>Date (Newest)</SelectItem>
-                                <SelectItem value='sizeBytes-asc'>Size (Smallest)</SelectItem>
-                                <SelectItem value='sizeBytes-desc'>Size (Largest)</SelectItem>
+                                <SelectItem value='all'>All regions</SelectItem>
+                                {uniqueRegions.map((region) => (
+                                    <SelectItem key={region} value={region}>
+                                        {region}
+                                    </SelectItem>
+                                ))}
                             </SelectContent>
                         </Select>
+                    )}
+                </div>
 
-                        <div className=''>
-                            <Button
-                                variant={viewMode === 'list' ? 'secondary' : 'ghost'}
-                                size='sm'
-                                onClick={() => setViewMode('list')}
-                                aria-label='List view'
-                                title='List view'
-                                className=''
-                            >
-                                <LayoutList className='' />
-                            </Button>
-                            <Button
-                                variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
-                                size='sm'
-                                onClick={() => setViewMode('grid')}
-                                aria-label='Grid view'
-                                title='Grid view'
-                                className=''
-                            >
-                                <LayoutGrid className='' />
-                            </Button>
-                        </div>
+                <div className='flex items-center gap-2'>
+                    {onRefresh && (
+                        <Button
+                            variant='outline'
+                            size='icon'
+                            onClick={onRefresh}
+                            data-testid='refresh-bucket-btn'
+                            title='Refresh bucket list'
+                            className='shadow-sm'
+                        >
+                            <RefreshCw className='size-4' />
+                        </Button>
+                    )}
+                    <div className='flex items-center rounded-md border p-1 shadow-sm'>
+                        <Button
+                            variant={viewMode === 'list' ? 'secondary' : 'ghost'}
+                            size='icon'
+                            onClick={() => setViewMode('list')}
+                            aria-label='List view'
+                            title='List view'
+                            className='h-7 w-7 rounded-sm'
+                        >
+                            <LayoutList className='size-4' />
+                        </Button>
+                        <Button
+                            variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
+                            size='icon'
+                            onClick={() => setViewMode('grid')}
+                            aria-label='Grid view'
+                            title='Grid view'
+                            className='h-7 w-7 rounded-sm'
+                        >
+                            <LayoutGrid className='size-4' />
+                        </Button>
                     </div>
+                    {connectionId && onCreateBucket && (
+                        <Button onClick={handleOpenCreateDialog} data-testid='open-create-bucket-btn' className='shadow-sm'>
+                            <Plus className='mr-2 size-4' />
+                            Create Bucket
+                        </Button>
+                    )}
                 </div>
             </div>
 
-            <div className='mt-6'>
+            <div className='flex-1 rounded-md border bg-card'>
                 {filteredAndSortedBuckets.length === 0 ? (
-                    <div className=''>
-                        <div className=''>
-                            {filterConfig.searchText || filterConfig.region ? (
-                                <>
-                                    <div className=''>
-                                        <Search className='' />
-                                    </div>
-                                    <div className='space-y-2'>
-                                        <p className=''>No matches found</p>
-                                        <p className=''>Try adjusting your search or filter criteria</p>
-                                    </div>
-                                </>
-                            ) : (
-                                <>
-                                    <div className=''>
-                                        <Database className='' />
-                                    </div>
-                                    <div className='space-y-2'>
-                                        <p className=''>No buckets found</p>
-                                        <p className=''>Create your first bucket to get started</p>
-                                    </div>
-                                </>
-                            )}
+                    <div className='flex h-full flex-col items-center justify-center p-8 text-center text-muted-foreground'>
+                        <div className='mb-4 rounded-full bg-muted/50 p-4'>
+                            {filterConfig.searchText || filterConfig.region ? <Search className='size-8' /> : <Database className='size-8' />}
+                        </div>
+                        <div className='space-y-1'>
+                            <p className='font-medium text-foreground'>
+                                {filterConfig.searchText || filterConfig.region ? 'No matches found' : 'No buckets found'}
+                            </p>
+                            <p className='text-sm'>
+                                {filterConfig.searchText || filterConfig.region
+                                    ? 'Try adjusting your search or filter criteria'
+                                    : 'Create your first bucket to get started'}
+                            </p>
                         </div>
                     </div>
+                ) : viewMode === 'list' ? (
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead className='w-[400px] cursor-pointer' onClick={() => toggleSort('name')}>
+                                    <div className='flex items-center'>Name {renderSortIcon('name')}</div>
+                                </TableHead>
+                                <TableHead>Region</TableHead>
+                                <TableHead className='cursor-pointer' onClick={() => toggleSort('createdAt')}>
+                                    <div className='flex items-center'>Created {renderSortIcon('createdAt')}</div>
+                                </TableHead>
+                                <TableHead className='w-[100px] text-right'>Actions</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {filteredAndSortedBuckets.map((bucket) => (
+                                <TableRow key={bucket.name} className='cursor-pointer hover:bg-muted/50' onClick={() => handleRowClick(bucket)}>
+                                    <TableCell className='font-medium'>
+                                        <div className='flex items-center gap-2'>
+                                            <Database className='size-4 text-muted-foreground' />
+                                            {bucket.name}
+                                        </div>
+                                    </TableCell>
+                                    <TableCell>{bucket.region || '-'}</TableCell>
+                                    <TableCell>{new Date(bucket.createdAt).toLocaleDateString()}</TableCell>
+                                    <TableCell className='text-right'>
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger className='h-8 w-8 p-0'>
+                                                <Button variant='ghost' size='icon' className='h-8 w-8 p-0' onClick={(e) => e.stopPropagation()}>
+                                                    <span className='sr-only'>Open menu</span>
+                                                    <MoreHorizontal className='size-4' />
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align='end' onClick={(e) => e.stopPropagation()}>
+                                                <DropdownMenuItem onClick={() => onBucketAction?.(bucket, 'open')}>
+                                                    <FolderOpen className='mr-2 size-4' />
+                                                    Open
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => onBucketAction?.(bucket, 'properties')}>
+                                                    <Settings className='mr-2 size-4' />
+                                                    Properties
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => onBucketAction?.(bucket, 'copy-name')}>
+                                                    <Copy className='mr-2 size-4' />
+                                                    Copy Name
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem
+                                                    onClick={() => onBucketAction?.(bucket, 'delete')}
+                                                    className='text-destructive focus:text-destructive'
+                                                >
+                                                    <Trash2 className='mr-2 size-4' />
+                                                    Delete
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
                 ) : (
-                    <div className={viewMode === 'grid' ? '' : 'space-y-3'}>
+                    <div className='grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'>
                         {filteredAndSortedBuckets.map((bucket, index) => (
                             <div
                                 key={bucket.name}
-                                className=''
+                                className='animate-in duration-200 zoom-in-95 fade-in'
                                 style={{
                                     animationDelay: `${index * 50}ms`,
                                     animationFillMode: 'both',
                                 }}
                             >
-                                <BucketItem key={bucket.name} bucket={bucket} viewMode={viewMode} onAction={(action) => onBucketAction?.(bucket, action)} />
+                                <div
+                                    key={bucket.name}
+                                    className='relative flex flex-col justify-between rounded-lg border bg-card p-4 shadow-sm transition-shadow hover:shadow-md'
+                                >
+                                    <div className='flex items-start justify-between'>
+                                        <div className='flex items-center gap-3'>
+                                            <div className='flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary'>
+                                                <Database className='size-5' />
+                                            </div>
+                                            <div className='space-y-1'>
+                                                <h3 className='leading-none font-semibold tracking-tight'>{bucket.name}</h3>
+                                                <p className='text-xs text-muted-foreground'>{bucket.region || 'No region'}</p>
+                                            </div>
+                                        </div>
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger className='h-8 w-8 p-0'>
+                                                <Button variant='ghost' size='icon' className='-mt-2 -mr-2 size-8' onClick={(e) => e.stopPropagation()}>
+                                                    <span className='sr-only'>Open menu</span>
+                                                    <MoreHorizontal className='size-4' />
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align='end' onClick={(e) => e.stopPropagation()}>
+                                                <DropdownMenuItem onClick={() => onBucketAction?.(bucket, 'open')}>
+                                                    <FolderOpen className='mr-2 size-4' />
+                                                    Open
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => onBucketAction?.(bucket, 'properties')}>
+                                                    <Settings className='mr-2 size-4' />
+                                                    Properties
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => onBucketAction?.(bucket, 'copy-name')}>
+                                                    <Copy className='mr-2 size-4' />
+                                                    Copy Name
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem
+                                                    onClick={() => onBucketAction?.(bucket, 'delete')}
+                                                    className='text-destructive focus:text-destructive'
+                                                >
+                                                    <Trash2 className='mr-2 size-4' />
+                                                    Delete
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    </div>
+                                    <div className='mt-4 flex items-center justify-between text-xs text-muted-foreground'>
+                                        <span>{new Date(bucket.createdAt).toLocaleDateString()}</span>
+                                        <Button variant='secondary' size='sm' className='h-7' onClick={() => handleRowClick(bucket)}>
+                                            Open
+                                        </Button>
+                                    </div>
+                                </div>
                             </div>
                         ))}
                     </div>

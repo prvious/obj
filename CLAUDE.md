@@ -35,12 +35,6 @@ Some frequently used Shadcn components include:
 - **table** - For data tables
 - **form** - For form elements
 - **toast** - For notifications
-- **dropdown-menu** - For dropdown menus
-- **accordion** - For collapsible content
-- **badge** - For status indicators
-- **checkbox** - For checkboxes
-- **label** - For form labels
-- **textarea** - For multi-line text input
 
 ## Important Notes
 
@@ -48,6 +42,8 @@ Some frequently used Shadcn components include:
 - Shadcn components are fully customizable and use Tailwind CSS
 - Always check if a component exists before installing to avoid duplicates
 - Components are designed to be accessible and follow best practices
+- Never attempy to manually edit,extend, or fix anything in the `src/components/ui`. the directory contains components installed from shadcnui. this is a NO GO zone.
+- The components rely on base-ui implementation instead of radix-ui. so, prefer using `render={() => [element we want to render as the child]}` instead of using the `asChild` prop on the element you'd like to replace
 
 === tailwindcss/core rules ===
 
@@ -247,11 +243,17 @@ import { Link } from '@tanstack/react-router'
 
 ### Test rules
 
+- Every change must be programmatically tested. Write a new test or update an existing test, then run the affected tests to make sure they pass.
+- Run the minimum number of tests needed to ensure code quality and speed.
+- If you need to verify a feature is working, write or update a unit / feature test.
+- All Frontend/React tests must be written using Vitest.
+- You must not remove any tests or test files from the tests directory without approval. These are not temporary or helper files - these are core to the application.
+- Tests should test all of the happy paths, failure paths, and weird paths.
+- Vitest Tests live in the `tests/feature` and `tests/unit` directories.
 - When writing your frontend tests, having a “fake” Tauri environment to simulate windows or intercept IPC calls is common, so-called mocking. The @tauri-apps/api/mocks module provides some helpful tools to make this easier for you
 - Remember to clear mocks after each test run to undo mock state changes between runs! See clearMocks()(https://tauri.app/reference/javascript/api/namespacemocks/#functions) docs for more info.
 
-```ts
-# Mocking Commands for invoke
+<code-snippet name="Mocking Commands for invoke" lang="typescript>
 import { beforeAll, expect, test } from "vitest";
 import { randomFillSync } from "crypto";
 
@@ -260,26 +262,25 @@ import { invoke } from "@tauri-apps/api/core";
 
 // jsdom doesn't come with a WebCrypto implementation
 beforeAll(() => {
-    Object.defineProperty(window, 'crypto', {
-        value: {
-            // @ts-ignore
-            getRandomValues: (buffer) => {
-                return randomFillSync(buffer);
-            },
-        },
-    });
+Object.defineProperty(window, 'crypto', {
+value: {
+// @ts-ignore
+getRandomValues: (buffer) => {
+return randomFillSync(buffer);
+},
+},
 });
-
+});
 
 test("invoke simple", async () => {
-    mockIPC((cmd, args) => {
-        // simulated rust command called "add" that just adds two numbers
-        if(cmd === "add") {
-            return (args.a as number) + (args.b as number);
-        }
-    });
+mockIPC((cmd, args) => {
+// simulated rust command called "add" that just adds two numbers
+if(cmd === "add") {
+return (args.a as number) + (args.b as number);
+}
 });
-```
+});
+</code-snippet>
 
 <code-snippet name="Mocking Events" lang="typescript>
 import { mockIPC, clearMocks } from '@tauri-apps/api/mocks';
@@ -357,13 +358,13 @@ pnpm tauri build
 
 ```bash
 # Run Playwright tests
-pnpm exec playwright test
+pnpm test
 
 # Run tests in UI mode
-pnpm exec playwright test --ui
+pnpm test:ui
 
 # Run specific test file
-pnpm exec playwright test tests/example.spec.ts
+pnpm test test tests/example.spec.ts
 ```
 
 ### Rust Development

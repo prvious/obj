@@ -14,7 +14,9 @@
         "lint": "oxlint",
         "lint:fix": "oxlint --fix",
         "test:ui": "vitest --ui",
-        "test:run": "vitest run"
+        "test:run": "vitest run",
+        "wdio": "wdio run ./wdio.conf.ts",
+        "test:e2e": "wdio run ./wdio.conf.ts"
     },
     "dependencies": {
         "@base-ui/react": "^1.0.0",
@@ -29,6 +31,7 @@
         "@tanstack/react-router": "^1.147.3",
         "@tanstack/zod-form-adapter": "^0.42.1",
         "@tauri-apps/api": "^2.9.1",
+        "@tauri-apps/plugin-dialog": "^2.5.0",
         "@tauri-apps/plugin-log": "~2.8.0",
         "@tauri-apps/plugin-opener": "^2.5.3",
         "@tauri-apps/plugin-store": "^2.4.2",
@@ -55,12 +58,18 @@
         "@tauri-apps/cli": "^2.9.6",
         "@testing-library/jest-dom": "^6.9.1",
         "@testing-library/react": "^16.3.1",
+        "@testing-library/user-event": "^14.6.1",
         "@types/jsdom": "^27.0.0",
         "@types/node": "^25.0.6",
         "@types/react": "^19.2.8",
         "@types/react-dom": "^19.2.3",
         "@vitejs/plugin-react": "^4.7.0",
         "@vitest/ui": "^4.0.16",
+        "@wdio/cli": "^9.23.0",
+        "@wdio/local-runner": "^9.23.0",
+        "@wdio/mocha-framework": "^9.23.0",
+        "@wdio/spec-reporter": "^9.20.0",
+        "@wdio/types": "^9.20.0",
         "globals": "^17.0.0",
         "jsdom": "^27.4.0",
         "oxfmt": "^0.23.0",
@@ -72,6 +81,7 @@
         "typescript": "~5.8.3",
         "typescript-eslint": "^8.52.0",
         "vite": "^7.3.1",
-        "vitest": "^4.0.16"
+        "vitest": "^4.0.16",
+        "webdriverio": "^9.23.0"
     }
 }

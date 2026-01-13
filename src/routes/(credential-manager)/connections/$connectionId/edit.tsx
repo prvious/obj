@@ -96,7 +96,7 @@ function EditConnectionPage() {
                 });
 
                 toast.success(`Connection "${value.name}" updated successfully`);
-                saveActiveConnection(connection.id);
+                await saveActiveConnection(connection.id);
                 navigate({
                     to: '/$connectionId/buckets',
                     params: { connectionId: connection.id },

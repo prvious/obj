@@ -2,7 +2,6 @@ import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import {
     HardDrive,
     FolderOpen,
-    ChevronRight,
     Plus,
     RefreshCw,
     Command,
@@ -48,12 +47,8 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
-    SidebarMenuSub,
-    SidebarMenuSubButton,
-    SidebarMenuSubItem,
     SidebarRail,
 } from '@/components/ui/sidebar';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useBuckets, useCreateBucket, useDeleteConnection } from '@/hooks/queries';
 import { getConnections } from '@/lib/route-guards';
@@ -139,8 +134,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         }
     };
 
-    const handleCloseConnection = () => {
-        clearActiveConnection();
+    const handleCloseConnection = async () => {
+        await clearActiveConnection();
         navigate({ to: '/' });
     };
 
@@ -159,7 +154,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         try {
             await deleteConnectionMutation.mutateAsync(connectionId);
             toast.success(`Connection "${connection.name}" deleted successfully`);
-            clearActiveConnection();
+            await clearActiveConnection();
             navigate({ to: '/' });
         } catch (err) {
             const errorMessage = err instanceof Error ? err.message : String(err);
@@ -235,40 +230,28 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
                             {/* Buckets Tree */}
                             {!loading && !error && buckets.length > 0 && (
-                                <Collapsible defaultOpen className='group/collapsible'>
-                                    <SidebarMenuItem>
-                                        <CollapsibleTrigger>
-                                            <SidebarMenuButton>
-                                                <HardDrive className='size-4' />
-                                                <span>{connection?.name || 'Connection'}</span>
-                                                <ChevronRight className='ml-auto transition-transform group-data-[state=open]/collapsible:rotate-90' />
-                                            </SidebarMenuButton>
-                                        </CollapsibleTrigger>
-                                        <CollapsibleContent>
-                                            <SidebarMenuSub>
-                                                {buckets.map((bucket) => {
-                                                    const isActive = currentBucketName === bucket.name;
-                                                    return (
-                                                        <SidebarMenuSubItem key={bucket.name}>
-                                                            <SidebarMenuSubButton asChild isActive={isActive}>
-                                                                <Link
-                                                                    to='/$connectionId/buckets/$bucketName'
-                                                                    params={{
-                                                                        connectionId: connectionId,
-                                                                        bucketName: bucket.name,
-                                                                    }}
-                                                                >
-                                                                    <FolderOpen className='size-4' />
-                                                                    <span>{bucket.name}</span>
-                                                                </Link>
-                                                            </SidebarMenuSubButton>
-                                                        </SidebarMenuSubItem>
-                                                    );
-                                                })}
-                                            </SidebarMenuSub>
-                                        </CollapsibleContent>
-                                    </SidebarMenuItem>
-                                </Collapsible>
+                                <>
+                                    {buckets.map((bucket) => {
+                                        const isActive = currentBucketName === bucket.name;
+                                        return (
+                                            <SidebarMenuItem key={bucket.name}>
+                                                <SidebarMenuButton asChild isActive={isActive} tooltip={bucket.name}>
+                                                    <Link
+                                                        to='/$connectionId/buckets/$bucketName'
+                                                        params={{
+                                                            connectionId: connectionId,
+                                                            bucketName: bucket.name,
+                                                        }}
+                                                        className='flex w-full items-center gap-2'
+                                                    >
+                                                        <FolderOpen className='size-4 shrink-0' />
+                                                        <span className='truncate'>{bucket.name}</span>
+                                                    </Link>
+                                                </SidebarMenuButton>
+                                            </SidebarMenuItem>
+                                        );
+                                    })}
+                                </>
                             )}
                         </SidebarMenu>
                     </SidebarGroup>
@@ -357,8 +340,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                                     .map((conn) => (
                                                         <DropdownMenuItem
                                                             key={conn.id}
-                                                            onClick={() => {
-                                                                saveActiveConnection(conn.id);
+                                                            onClick={async () => {
+                                                                await saveActiveConnection(conn.id);
                                                                 navigate({
                                                                     to: '/$connectionId/buckets',
                                                                     params: { connectionId: conn.id },

@@ -30,6 +30,9 @@ pub struct ListObjectsInput {
     /// Optional prefix to filter objects (e.g., "folder/")
     #[serde(default)]
     pub prefix: Option<String>,
+    /// Optional delimiter for grouping objects (typically "/" for folder-like listing)
+    #[serde(default)]
+    pub delimiter: Option<String>,
     /// Optional continuation token for pagination
     #[serde(default)]
     pub continuation_token: Option<String>,
@@ -42,8 +45,10 @@ pub struct ListObjectsInput {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ListObjectsResponse {
-    /// List of objects in the bucket
+    /// List of objects in the bucket (files at this level)
     pub objects: Vec<S3ObjectInfo>,
+    /// Common prefixes (folders) at this level when using delimiter
+    pub common_prefixes: Vec<String>,
     /// Continuation token for fetching the next page (if any)
     pub next_continuation_token: Option<String>,
     /// Whether there are more objects to fetch
@@ -143,9 +148,199 @@ pub struct GetBucketSizeResponse {
     pub formatted_size: String,
 }
 
+/// Metadata directive for copy operations
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum MetadataDirective {
+    /// Copy metadata from the source object
+    #[default]
+    Copy,
+    /// Replace metadata with new values provided in the request
+    Replace,
+}
+
+/// Storage class for S3 objects
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum StorageClass {
+    Standard,
+    ReducedRedundancy,
+    StandardIa,
+    OnezoneIa,
+    IntelligentTiering,
+    Glacier,
+    DeepArchive,
+    GlacierIr,
+}
+
+/// ACL for objects
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ObjectAcl {
+    Private,
+    PublicRead,
+    PublicReadWrite,
+    AuthenticatedRead,
+    AwsExecRead,
+    BucketOwnerRead,
+    BucketOwnerFullControl,
+}
+
+/// Input for copying an S3 object within the same bucket or across buckets
+///
+/// Supports:
+/// - Copying within the same bucket (rename/move)
+/// - Copying across buckets
+/// - Preserving or replacing metadata
+/// - Setting storage class and ACL
+///
+/// Note: For objects larger than 5GB, S3 requires multipart copy.
+/// This implementation handles the standard copy API (up to 5GB).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CopyObjectInput {
+    /// Connection ID to use for the S3 operation
+    pub connection_id: String,
+    /// Source bucket name
+    pub source_bucket: String,
+    /// Source object key (path/name)
+    pub source_key: String,
+    /// Destination bucket name (can be same as source for rename)
+    pub destination_bucket: String,
+    /// Destination object key (path/name)
+    pub destination_key: String,
+    /// Whether to copy or replace metadata (default: Copy)
+    #[serde(default)]
+    pub metadata_directive: Option<MetadataDirective>,
+    /// Custom metadata to set when metadata_directive is Replace
+    #[serde(default)]
+    pub metadata: Option<std::collections::HashMap<String, String>>,
+    /// Storage class for the destination object
+    #[serde(default)]
+    pub storage_class: Option<StorageClass>,
+    /// ACL for the destination object
+    #[serde(default)]
+    pub acl: Option<ObjectAcl>,
+    /// Content type override (requires metadata_directive: Replace)
+    #[serde(default)]
+    pub content_type: Option<String>,
+}
+
+/// Response from copying an S3 object
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CopyObjectResponse {
+    /// Source bucket name
+    pub source_bucket: String,
+    /// Source object key
+    pub source_key: String,
+    /// Destination bucket name
+    pub destination_bucket: String,
+    /// Destination object key
+    pub destination_key: String,
+    /// ETag of the copied object
+    pub etag: Option<String>,
+    /// Last modified timestamp of the copied object (ISO 8601)
+    pub last_modified: Option<String>,
+    /// Version ID of the source object (if versioning enabled)
+    pub source_version_id: Option<String>,
+    /// Version ID of the destination object (if versioning enabled)
+    pub version_id: Option<String>,
+}
+
+/// Input for creating a folder (empty object with trailing slash)
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateFolderInput {
+    /// The bucket name to create the folder in
+    pub bucket_name: String,
+    /// Connection ID to use for the S3 operation
+    pub connection_id: String,
+    /// The folder key (must end with "/", e.g., "documents/" or "2024/reports/")
+    pub folder_key: String,
+}
+
+/// Response from creating a folder
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateFolderResponse {
+    /// The bucket name
+    pub bucket_name: String,
+    /// The created folder key
+    pub folder_key: String,
+}
+
+/// Input for listing all objects recursively under a prefix
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListAllObjectsInput {
+    /// The bucket name to list objects from
+    pub bucket_name: String,
+    /// Connection ID to use for the S3 operation
+    pub connection_id: String,
+    /// Prefix to list objects under (e.g., "folder/" for a folder)
+    pub prefix: String,
+}
+
+/// Response from listing all objects recursively
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListAllObjectsResponse {
+    /// All objects found under the prefix (recursive)
+    pub objects: Vec<S3ObjectInfo>,
+    /// Total count of objects
+    pub total_count: usize,
+    /// Total size of all objects in bytes
+    pub total_size: i64,
+    /// Human-readable total size string
+    pub formatted_size: String,
+}
+
+/// Download mode for folder downloads
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FolderDownloadMode {
+    /// Preserve the folder structure from S3 (hierarchical)
+    Hierarchical,
+    /// Download all files to a single folder (flat)
+    Flat,
+}
+
+impl Default for FolderDownloadMode {
+    fn default() -> Self {
+        FolderDownloadMode::Hierarchical
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_create_folder_input_deserialization() {
+        let json = r#"{
+            "bucketName": "my-bucket",
+            "connectionId": "conn-123",
+            "folderKey": "documents/reports/"
+        }"#;
+
+        let input: CreateFolderInput = serde_json::from_str(json).unwrap();
+        assert_eq!(input.bucket_name, "my-bucket");
+        assert_eq!(input.connection_id, "conn-123");
+        assert_eq!(input.folder_key, "documents/reports/");
+    }
+
+    #[test]
+    fn test_create_folder_response_serialization() {
+        let response = CreateFolderResponse {
+            bucket_name: "my-bucket".to_string(),
+            folder_key: "documents/reports/".to_string(),
+        };
+
+        let json = serde_json::to_string(&response).unwrap();
+        assert!(json.contains("\"bucketName\":\"my-bucket\""));
+        assert!(json.contains("\"folderKey\":\"documents/reports/\""));
+    }
 
     #[test]
     fn test_s3_object_info_serialization() {
@@ -169,6 +364,7 @@ mod tests {
             "bucketName": "my-bucket",
             "connectionId": "conn-123",
             "prefix": "folder/",
+            "delimiter": "/",
             "maxKeys": 100
         }"#;
 
@@ -176,6 +372,7 @@ mod tests {
         assert_eq!(input.bucket_name, "my-bucket");
         assert_eq!(input.connection_id, "conn-123");
         assert_eq!(input.prefix, Some("folder/".to_string()));
+        assert_eq!(input.delimiter, Some("/".to_string()));
         assert_eq!(input.max_keys, Some(100));
         assert_eq!(input.continuation_token, None);
     }
@@ -191,6 +388,7 @@ mod tests {
         assert_eq!(input.bucket_name, "my-bucket");
         assert_eq!(input.connection_id, "conn-123");
         assert_eq!(input.prefix, None);
+        assert_eq!(input.delimiter, None);
         assert_eq!(input.max_keys, None);
         assert_eq!(input.continuation_token, None);
     }
@@ -204,12 +402,16 @@ mod tests {
                 last_modified: "2024-01-15T10:30:00Z".to_string(),
                 storage_class: Some("STANDARD".to_string()),
             }],
+            common_prefixes: vec!["folder1/".to_string(), "folder2/".to_string()],
             next_continuation_token: Some("token123".to_string()),
             is_truncated: true,
         };
 
         let json = serde_json::to_string(&response).unwrap();
         assert!(json.contains("\"objects\""));
+        assert!(json.contains("\"commonPrefixes\""));
+        assert!(json.contains("\"folder1/\""));
+        assert!(json.contains("\"folder2/\""));
         assert!(json.contains("\"nextContinuationToken\":\"token123\""));
         assert!(json.contains("\"isTruncated\":true"));
     }
@@ -379,5 +581,108 @@ mod tests {
         assert!(json.contains("\"totalSize\":1073741824"));
         assert!(json.contains("\"objectCount\":100"));
         assert!(json.contains("\"formattedSize\":\"1.00 GB\""));
+    }
+
+    #[test]
+    fn test_copy_object_input_deserialization() {
+        let json = r#"{
+            "connectionId": "conn-123",
+            "sourceBucket": "source-bucket",
+            "sourceKey": "folder/source-file.txt",
+            "destinationBucket": "dest-bucket",
+            "destinationKey": "folder/dest-file.txt"
+        }"#;
+
+        let input: CopyObjectInput = serde_json::from_str(json).unwrap();
+        assert_eq!(input.connection_id, "conn-123");
+        assert_eq!(input.source_bucket, "source-bucket");
+        assert_eq!(input.source_key, "folder/source-file.txt");
+        assert_eq!(input.destination_bucket, "dest-bucket");
+        assert_eq!(input.destination_key, "folder/dest-file.txt");
+        assert!(input.metadata_directive.is_none());
+        assert!(input.storage_class.is_none());
+        assert!(input.acl.is_none());
+    }
+
+    #[test]
+    fn test_copy_object_input_with_options() {
+        let json = r#"{
+            "connectionId": "conn-123",
+            "sourceBucket": "source-bucket",
+            "sourceKey": "file.txt",
+            "destinationBucket": "dest-bucket",
+            "destinationKey": "copied-file.txt",
+            "metadataDirective": "REPLACE",
+            "storageClass": "STANDARD_IA",
+            "acl": "public-read",
+            "contentType": "text/plain"
+        }"#;
+
+        let input: CopyObjectInput = serde_json::from_str(json).unwrap();
+        assert!(matches!(
+            input.metadata_directive,
+            Some(MetadataDirective::Replace)
+        ));
+        assert!(matches!(
+            input.storage_class,
+            Some(StorageClass::StandardIa)
+        ));
+        assert!(matches!(input.acl, Some(ObjectAcl::PublicRead)));
+        assert_eq!(input.content_type, Some("text/plain".to_string()));
+    }
+
+    #[test]
+    fn test_copy_object_response_serialization() {
+        let response = CopyObjectResponse {
+            source_bucket: "source-bucket".to_string(),
+            source_key: "file.txt".to_string(),
+            destination_bucket: "dest-bucket".to_string(),
+            destination_key: "copied-file.txt".to_string(),
+            etag: Some("\"abc123\"".to_string()),
+            last_modified: Some("2024-01-15T10:30:00Z".to_string()),
+            source_version_id: None,
+            version_id: Some("v123".to_string()),
+        };
+
+        let json = serde_json::to_string(&response).unwrap();
+        assert!(json.contains("\"sourceBucket\":\"source-bucket\""));
+        assert!(json.contains("\"sourceKey\":\"file.txt\""));
+        assert!(json.contains("\"destinationBucket\":\"dest-bucket\""));
+        assert!(json.contains("\"destinationKey\":\"copied-file.txt\""));
+        assert!(json.contains("\"etag\":\"\\\"abc123\\\"\""));
+        assert!(json.contains("\"versionId\":\"v123\""));
+    }
+
+    #[test]
+    fn test_metadata_directive_serialization() {
+        let copy = MetadataDirective::Copy;
+        let json = serde_json::to_string(&copy).unwrap();
+        assert_eq!(json, "\"COPY\"");
+
+        let replace = MetadataDirective::Replace;
+        let json = serde_json::to_string(&replace).unwrap();
+        assert_eq!(json, "\"REPLACE\"");
+    }
+
+    #[test]
+    fn test_storage_class_serialization() {
+        let standard = StorageClass::Standard;
+        let json = serde_json::to_string(&standard).unwrap();
+        assert_eq!(json, "\"STANDARD\"");
+
+        let glacier = StorageClass::Glacier;
+        let json = serde_json::to_string(&glacier).unwrap();
+        assert_eq!(json, "\"GLACIER\"");
+    }
+
+    #[test]
+    fn test_object_acl_serialization() {
+        let private = ObjectAcl::Private;
+        let json = serde_json::to_string(&private).unwrap();
+        assert_eq!(json, "\"private\"");
+
+        let public_read = ObjectAcl::PublicRead;
+        let json = serde_json::to_string(&public_read).unwrap();
+        assert_eq!(json, "\"public-read\"");
     }
 }

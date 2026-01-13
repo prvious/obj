@@ -173,3 +173,58 @@ export function validateBucketName(name: string): string | null {
     }
     return null;
 }
+
+/**
+ * Input for getting bucket properties
+ */
+export interface GetBucketPropertiesInput {
+    /** The bucket name */
+    bucketName: string;
+    /** Connection ID to use for the S3 operation */
+    connectionId: string;
+}
+
+/**
+ * Bucket versioning status
+ */
+export type VersioningStatus = 'enabled' | 'suspended' | 'disabled';
+
+/**
+ * Bucket encryption configuration
+ */
+export interface BucketEncryption {
+    /** Whether encryption is enabled */
+    enabled: boolean;
+    /** Encryption algorithm (e.g., "AES256", "aws:kms") */
+    algorithm?: string;
+    /** KMS key ID if using KMS encryption */
+    kmsKeyId?: string;
+}
+
+/**
+ * A single bucket tag
+ */
+export interface BucketTag {
+    /** Tag key */
+    key: string;
+    /** Tag value */
+    value: string;
+}
+
+/**
+ * Response from getting bucket properties
+ */
+export interface GetBucketPropertiesResponse {
+    /** The bucket name */
+    bucketName: string;
+    /** Bucket region/location */
+    region?: string;
+    /** Creation date (if available) */
+    createdAt?: string;
+    /** Versioning status */
+    versioning: VersioningStatus;
+    /** Encryption configuration */
+    encryption: BucketEncryption;
+    /** Bucket tags */
+    tags: BucketTag[];
+}

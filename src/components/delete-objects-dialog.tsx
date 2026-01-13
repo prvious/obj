@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { AlertTriangle, Loader2, CheckCircle2 } from 'lucide-react';
 
 import type { S3ObjectInfo, DeleteObjectsResponse } from '@/types/object';
 
@@ -105,108 +106,125 @@ export function DeleteObjectsDialog({ isOpen, objects, bucketName, connectionId,
 
     return (
         <AlertDialog open={isOpen} onOpenChange={handleClose}>
-            <AlertDialogContent className='' data-testid='delete-objects-dialog'>
+            <AlertDialogContent className='max-w-lg' data-testid='delete-objects-dialog'>
                 <AlertDialogHeader>
                     <AlertDialogTitle className='text-destructive'>Delete {isSingleObject ? 'Object' : 'Objects'}</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        <div className='space-y-4'>
-                            {/* Warning Banner */}
-                            <div className='' data-testid='warning-banner'>
-                                <div className=''>⚠️</div>
-                                <div className='flex-1'>
-                                    <strong className=''>Warning: This action cannot be undone</strong>
-                                    <p className=''>
-                                        You are about to permanently delete{' '}
-                                        {isSingleObject ? (
-                                            <>
-                                                the object <code className=''>{objects[0].key}</code>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <strong>{objectCount} objects</strong>
-                                            </>
-                                        )}{' '}
-                                        from bucket <code className=''>{bucketName}</code>.
-                                    </p>
-                                </div>
-                            </div>
-
-                            {/* Selection Summary */}
-                            <div className='' data-testid='selection-summary'>
-                                <div className=''>
-                                    <span className=''>Selected items:</span>
-                                    <span className='' data-testid='selected-count'>
-                                        {objectCount} {isSingleObject ? 'object' : 'objects'}
-                                    </span>
-                                </div>
-                                <div className=''>
-                                    <span className=''>Total size:</span>
-                                    <span className='' data-testid='total-size'>
-                                        {formatFileSize(totalSize)}
-                                    </span>
-                                </div>
-                            </div>
-
-                            {/* Object List (up to 10 items) */}
-                            {!isSingleObject && objects.length <= 10 && (
-                                <div className='' data-testid='object-list'>
-                                    <span className=''>Objects to delete:</span>
-                                    <ul className=''>
-                                        {objects.map((obj) => (
-                                            <li key={obj.key} className=''>
-                                                <code className=''>{obj.key}</code>
-                                                <span className=''>({formatFileSize(obj.size)})</span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                            )}
-
-                            {/* Object List (truncated for >10 items) */}
-                            {!isSingleObject && objects.length > 10 && (
-                                <div className='' data-testid='object-list-truncated'>
-                                    <span className=''>Objects to delete:</span>
-                                    <ul className=''>
-                                        {objects.slice(0, 5).map((obj) => (
-                                            <li key={obj.key} className=''>
-                                                <code className=''>{obj.key}</code>
-                                                <span className=''>({formatFileSize(obj.size)})</span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                    <div className=''>... and {objects.length - 5} more objects</div>
-                                </div>
-                            )}
-
-                            {/* Progress Message */}
-                            {deleteProgress && !deleteError && (
-                                <div className={` ${deleteProgress.includes('Successfully') ? '' : ''}`} data-testid='progress-message'>
-                                    {!deleteProgress.includes('Successfully') && <div className=''></div>}
-                                    <span>{deleteProgress}</span>
-                                </div>
-                            )}
-
-                            {/* Error Message */}
-                            {deleteError && (
-                                <div className='' data-testid='delete-error'>
-                                    {deleteError}
-                                </div>
-                            )}
-                        </div>
+                    <AlertDialogDescription className='sr-only'>
+                        Confirm deletion of {objectCount} {isSingleObject ? 'object' : 'objects'} from bucket {bucketName}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
 
-                <AlertDialogFooter className=''>
-                    <AlertDialogCancel variant='secondary' onClick={handleClose} disabled={isDeleting} data-testid='cancel-btn'>
+                <div className='space-y-4'>
+                    {/* Warning Banner */}
+                    <div
+                        className='flex items-start gap-3 rounded-md border border-amber-200 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950'
+                        data-testid='warning-banner'
+                    >
+                        <AlertTriangle className='size-5 shrink-0 text-amber-600 dark:text-amber-500' />
+                        <div className='flex-1'>
+                            <p className='font-semibold text-amber-800 dark:text-amber-200'>Warning: This action cannot be undone</p>
+                            <p className='mt-1 text-sm text-amber-700 dark:text-amber-300'>
+                                You are about to permanently delete{' '}
+                                {isSingleObject ? (
+                                    <>
+                                        the object <code className='rounded bg-amber-100 px-1 font-mono text-xs dark:bg-amber-900'>{objects[0].key}</code>
+                                    </>
+                                ) : (
+                                    <strong>{objectCount} objects</strong>
+                                )}{' '}
+                                from bucket <code className='rounded bg-amber-100 px-1 font-mono text-xs dark:bg-amber-900'>{bucketName}</code>.
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* Selection Summary */}
+                    <div className='rounded-md border bg-muted/50 p-3' data-testid='selection-summary'>
+                        <div className='flex items-center justify-between text-sm'>
+                            <span className='text-muted-foreground'>Selected items:</span>
+                            <span className='font-medium' data-testid='selected-count'>
+                                {objectCount} {isSingleObject ? 'object' : 'objects'}
+                            </span>
+                        </div>
+                        <div className='flex items-center justify-between text-sm'>
+                            <span className='text-muted-foreground'>Total size:</span>
+                            <span className='font-medium' data-testid='total-size'>
+                                {formatFileSize(totalSize)}
+                            </span>
+                        </div>
+                    </div>
+
+                    {/* Object List (up to 10 items) */}
+                    {!isSingleObject && objects.length <= 10 && (
+                        <div className='space-y-2' data-testid='object-list'>
+                            <span className='text-sm font-medium'>Objects to delete:</span>
+                            <ul className='max-h-40 space-y-1 overflow-y-auto rounded-md border bg-muted/30 p-2'>
+                                {objects.map((obj) => (
+                                    <li key={obj.key} className='flex items-center justify-between text-sm'>
+                                        <code className='truncate font-mono text-xs'>{obj.key}</code>
+                                        <span className='ml-2 shrink-0 text-muted-foreground'>({formatFileSize(obj.size)})</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+
+                    {/* Object List (truncated for >10 items) */}
+                    {!isSingleObject && objects.length > 10 && (
+                        <div className='space-y-2' data-testid='object-list-truncated'>
+                            <span className='text-sm font-medium'>Objects to delete:</span>
+                            <ul className='max-h-40 space-y-1 overflow-y-auto rounded-md border bg-muted/30 p-2'>
+                                {objects.slice(0, 5).map((obj) => (
+                                    <li key={obj.key} className='flex items-center justify-between text-sm'>
+                                        <code className='truncate font-mono text-xs'>{obj.key}</code>
+                                        <span className='ml-2 shrink-0 text-muted-foreground'>({formatFileSize(obj.size)})</span>
+                                    </li>
+                                ))}
+                            </ul>
+                            <p className='text-center text-sm text-muted-foreground'>... and {objects.length - 5} more objects</p>
+                        </div>
+                    )}
+
+                    {/* Progress Message */}
+                    {deleteProgress && !deleteError && (
+                        <div
+                            className={`flex items-center gap-2 rounded-md p-3 ${deleteProgress.includes('Successfully') ? 'border border-green-200 bg-green-50 text-green-700 dark:border-green-900 dark:bg-green-950 dark:text-green-300' : 'border bg-muted/50 text-muted-foreground'}`}
+                            data-testid='progress-message'
+                        >
+                            {deleteProgress.includes('Successfully') ? (
+                                <CheckCircle2 className='size-4 text-green-600 dark:text-green-400' />
+                            ) : (
+                                <Loader2 className='size-4 animate-spin' />
+                            )}
+                            <span className='text-sm'>{deleteProgress}</span>
+                        </div>
+                    )}
+
+                    {/* Error Message */}
+                    {deleteError && (
+                        <div className='rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive' data-testid='delete-error'>
+                            {deleteError}
+                        </div>
+                    )}
+                </div>
+
+                <AlertDialogFooter className='gap-2 sm:gap-0'>
+                    <AlertDialogCancel onClick={handleClose} disabled={isDeleting} data-testid='cancel-btn'>
                         Cancel
                     </AlertDialogCancel>
                     <AlertDialogAction
-                        variant='destructive'
                         onClick={handleSubmit}
                         disabled={isDeleting || deleteResult?.deletedCount === objectCount}
+                        className='text-destructive-foreground bg-destructive hover:bg-destructive/90'
                         data-testid='delete-objects-btn'
                     >
-                        {isDeleting ? 'Deleting...' : `Delete ${isSingleObject ? 'Object' : `${objectCount} Objects`}`}
+                        {isDeleting ? (
+                            <>
+                                <Loader2 className='mr-2 size-4 animate-spin' />
+                                Deleting...
+                            </>
+                        ) : (
+                            `Delete ${isSingleObject ? 'Object' : `${objectCount} Objects`}`
+                        )}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

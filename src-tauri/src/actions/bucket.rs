@@ -1,8 +1,8 @@
 /// Bucket operations - create, delete, list buckets
 use crate::errors::{AppError, ErrorResponse};
 use crate::models::{
-    CreateBucketInput, CreateBucketResponse, GetBucketSizeInput, GetBucketSizeResponse,
-    S3BucketInfo,
+    CreateBucketInput, CreateBucketResponse, GetBucketPropertiesInput, GetBucketPropertiesResponse,
+    GetBucketSizeInput, GetBucketSizeResponse, S3BucketInfo,
 };
 use crate::{s3, AppState};
 
@@ -155,6 +155,31 @@ pub async fn create_bucket_with_credentials(
     .await;
 
     s3::create_bucket(&client, &input)
+        .await
+        .map_err(|e| e.to_response())
+}
+
+/// Get detailed bucket properties (versioning, encryption, location, tags)
+#[tauri::command]
+pub async fn get_bucket_properties(
+    state: tauri::State<'_, AppState>,
+    input: GetBucketPropertiesInput,
+) -> Result<GetBucketPropertiesResponse, ErrorResponse> {
+    let connection = {
+        let connections = state.connections.lock().unwrap();
+        connections.get(&input.connection_id).cloned()
+    };
+
+    let connection = connection.ok_or_else(|| {
+        AppError::InternalError(format!(
+            "Connection '{}' not found. Please create a connection first.",
+            input.connection_id
+        ))
+        .to_response()
+    })?;
+
+    let client = s3::create_s3_client(&connection).await;
+    s3::get_bucket_properties(&client, &input)
         .await
         .map_err(|e| e.to_response())
 }

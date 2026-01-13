@@ -47,22 +47,8 @@ function CredentialManagerPage() {
         setConnectionsCache(connections);
     }, [connections]);
 
-    // Auto-navigate to active connection on mount
-    useEffect(() => {
-        const activeConnectionId = getActiveConnection();
-        if (activeConnectionId && connections.length > 0) {
-            const activeConnection = connections.find((conn) => conn.id === activeConnectionId);
-            if (activeConnection) {
-                navigate({
-                    to: '/$connectionId/buckets',
-                    params: { connectionId: activeConnectionId },
-                });
-            }
-        }
-    }, [connections, navigate]);
-
-    const handleConnect = (connection: S3ConnectionSanitized) => {
-        saveActiveConnection(connection.id);
+    const handleConnect = async (connection: S3ConnectionSanitized) => {
+        await saveActiveConnection(connection.id);
         navigate({
             to: '/$connectionId/buckets',
             params: { connectionId: connection.id },
@@ -97,9 +83,9 @@ function CredentialManagerPage() {
                 toast.success(`Connection "${deleteConfirm.name}" deleted successfully`);
 
                 // Clear active connection if we're deleting the active one
-                const activeConnectionId = getActiveConnection();
+                const activeConnectionId = await getActiveConnection();
                 if (activeConnectionId === deleteConfirm.id) {
-                    clearActiveConnection();
+                    await clearActiveConnection();
                 }
 
                 setDeleteConfirm(null);

@@ -74,6 +74,68 @@ pub struct S3BucketInfo {
     pub region: Option<String>,
 }
 
+/// Input for getting bucket properties
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GetBucketPropertiesInput {
+    /// The bucket name
+    pub bucket_name: String,
+    /// Connection ID to use for the S3 operation
+    pub connection_id: String,
+}
+
+/// Bucket versioning status
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum VersioningStatus {
+    /// Versioning is enabled
+    Enabled,
+    /// Versioning is suspended
+    Suspended,
+    /// Versioning has never been enabled (not set)
+    Disabled,
+}
+
+/// Bucket encryption configuration
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BucketEncryption {
+    /// Whether encryption is enabled
+    pub enabled: bool,
+    /// Encryption algorithm (e.g., "AES256", "aws:kms")
+    pub algorithm: Option<String>,
+    /// KMS key ID if using KMS encryption
+    pub kms_key_id: Option<String>,
+}
+
+/// A single bucket tag
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BucketTag {
+    /// Tag key
+    pub key: String,
+    /// Tag value
+    pub value: String,
+}
+
+/// Response from getting bucket properties
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GetBucketPropertiesResponse {
+    /// The bucket name
+    pub bucket_name: String,
+    /// Bucket region/location
+    pub region: Option<String>,
+    /// Creation date (if available from the bucket list)
+    pub created_at: Option<String>,
+    /// Versioning status
+    pub versioning: VersioningStatus,
+    /// Encryption configuration
+    pub encryption: BucketEncryption,
+    /// Bucket tags
+    pub tags: Vec<BucketTag>,
+}
+
 /// Bucket naming validation rules based on AWS S3 requirements
 pub mod validation {
     use regex::Regex;
