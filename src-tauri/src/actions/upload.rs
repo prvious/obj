@@ -16,7 +16,6 @@ use crate::s3::{
 };
 use crate::AppState;
 
-/// Global state for tracking active uploads and their cancellation tokens
 lazy_static::lazy_static! {
     static ref ACTIVE_UPLOADS: Arc<Mutex<HashMap<String, watch::Sender<bool>>>> =
         Arc::new(Mutex::new(HashMap::new()));

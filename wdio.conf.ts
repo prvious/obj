@@ -1,306 +1,86 @@
-import { ChildProcess, spawn } from 'child_process';
-import * as path from 'path';
+import os from 'os';
+import path from 'path';
+import { ChildProcess, spawn, spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 
-/**
- * WebdriverIO configuration for Tauri E2E testing with tauri-driver.
- *
- * This configuration is designed to work with tauri-driver, which acts as a
- * WebDriver server for Tauri applications. It supports both:
- * - Docker-based execution (Linux with WebKitWebDriver)
- * - Local execution on Linux systems with tauri-driver installed
- *
- * @see https://v2.tauri.app/develop/tests/webdriver/example/webdriverio/
- * @see https://webdriver.io/docs/configurationfile/
- */
+const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
-// Get __dirname equivalent in ESM
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+// keep track of the `tauri-driver` child process
+let tauriDriver: ChildProcess | undefined;
+let exit = false;
 
-// Environment configuration
-const TAURI_DRIVER_HOST = process.env.TAURI_DRIVER_HOST || '127.0.0.1';
-const TAURI_DRIVER_PORT = parseInt(process.env.TAURI_DRIVER_PORT || '4444', 10);
-
-// Build type: 'release' for production builds, 'debug' for development
-const BUILD_TYPE = process.env.TAURI_BUILD_TYPE || 'release';
-
-// Path to the built Tauri application binary
-// On Windows, the executable has a .exe extension
-const BINARY_NAME = process.platform === 'win32' ? 'obj.exe' : 'obj';
-const TAURI_APP_PATH = process.env.TAURI_APP_PATH || path.resolve(__dirname, `src-tauri/target/${BUILD_TYPE}/${BINARY_NAME}`);
-
-// Whether to spawn tauri-driver automatically (set to false in Docker where it's managed separately)
-const SPAWN_TAURI_DRIVER = process.env.SPAWN_TAURI_DRIVER !== 'false';
-
-// CI environment detection
-const IS_CI = process.env.CI === 'true';
-
-// Test execution configuration
-const MAX_INSTANCES = parseInt(process.env.WDIO_MAX_INSTANCES || '1', 10);
-const LOG_LEVEL = (process.env.WDIO_LOG_LEVEL || 'info') as WebdriverIO.Config['logLevel'];
-const BAIL = parseInt(process.env.WDIO_BAIL || '0', 10);
-const BASE_URL = process.env.WDIO_BASE_URL || '';
-const WAIT_FOR_TIMEOUT = parseInt(process.env.WDIO_WAIT_TIMEOUT || '10000', 10);
-const CONNECTION_RETRY_TIMEOUT = parseInt(process.env.WDIO_CONNECTION_RETRY_TIMEOUT || '120000', 10);
-const CONNECTION_RETRY_COUNT = parseInt(process.env.WDIO_CONNECTION_RETRY_COUNT || '3', 10);
-
-// Keep track of the tauri-driver process
-let tauriDriver: ChildProcess | null = null;
-
-export const config: WebdriverIO.Config = {
-    //
-    // ====================
-    // Runner Configuration
-    // ====================
-    // WebdriverIO supports running e2e tests with local runner
-    runner: 'local',
-
-    //
-    // ==================
-    // Specify Test Files
-    // ==================
-    // Define which test specs should run
+export const config = {
+    host: '127.0.0.1',
+    port: 4444,
     specs: ['./tests/e2e/specs/**/*.e2e.ts'],
-
-    // Patterns to exclude
-    exclude: [],
-
-    //
-    // ============
-    // Capabilities
-    // ============
-    // Define capabilities for tauri-driver with WebKitWebDriver
-    //
-    // tauri-driver uses WebKitWebDriver under the hood on Linux,
-    // which requires specific capability handling
-    //
-    maxInstances: MAX_INSTANCES,
-
+    maxInstances: 1,
     capabilities: [
         {
-            // Maximum instances for this capability
             maxInstances: 1,
-
-            // Browser name for tauri-driver
-            browserName: 'wry',
-
-            // Tauri-specific options
             'tauri:options': {
-                // Path to the built Tauri application binary
-                application: TAURI_APP_PATH,
+                application: './src-tauri/target/debug/obj',
             },
         },
     ],
-
-    //
-    // ===================
-    // Test Configurations
-    // ===================
-    // Level of logging verbosity: trace | debug | info | warn | error | silent
-    logLevel: LOG_LEVEL,
-
-    // If you only want to run your tests until a specific amount of tests have failed use
-    // bail (default is 0 - don't bail, run all tests).
-    bail: BAIL,
-
-    // Set a base URL in order to shorten url command calls
-    baseUrl: BASE_URL,
-
-    // Default timeout for all waitFor* commands
-    waitforTimeout: WAIT_FOR_TIMEOUT,
-
-    // Default timeout in milliseconds for request
-    connectionRetryTimeout: CONNECTION_RETRY_TIMEOUT,
-
-    // Default request retries count
-    connectionRetryCount: CONNECTION_RETRY_COUNT,
-
-    //
-    // ===================
-    // WebDriver Connection
-    // ===================
-    // tauri-driver acts as a WebDriver server, typically on port 4444
-    hostname: TAURI_DRIVER_HOST,
-    port: TAURI_DRIVER_PORT,
-
-    //
-    // Test runner services
-    // Services take over a specific job you don't want to take care of.
-    // For tauri-driver, we don't need additional services as tauri-driver
-    // is started separately (either via hooks or docker-compose)
-    services: [],
-
-    //
-    // Framework you want to run your specs with.
-    // Supported: Mocha, Jasmine, and Cucumber
-    framework: 'mocha',
-
-    // The number of times to retry the entire spec file when it fails as a whole
-    specFileRetries: 1,
-
-    // Delay in seconds between the spec file retry attempts
-    specFileRetriesDelay: 0,
-
-    // Whether or not retried spec files should be retried immediately or deferred to the end of the queue
-    specFileRetriesDeferred: false,
-
-    //
-    // Test reporters
     reporters: ['spec'],
-
-    //
-    // Options to be passed to Mocha.
-    // See the full list at http://mochajs.org/
+    framework: 'mocha',
     mochaOpts: {
         ui: 'bdd',
-        timeout: 60000, // 60 seconds - Tauri apps may need time to start
-        retries: 1,
+        timeout: 60000,
     },
 
-    //
-    // =====
-    // Hooks
-    // =====
-    // WebdriverIO provides several hooks you can use to interfere with the test process
-    // in order to enhance it and to build services around it.
-
-    /**
-     * Gets executed once before all workers get launched.
-     * This is where we spawn tauri-driver ONCE for all workers.
-     */
-    onPrepare: function () {
-        console.log('\n🚀 Starting Tauri E2E tests with WebdriverIO');
-        console.log(`   Environment: ${IS_CI ? 'CI' : 'Local'}`);
-        console.log(`   Platform: ${process.platform}`);
-        console.log(`   tauri-driver: ${TAURI_DRIVER_HOST}:${TAURI_DRIVER_PORT}`);
-        console.log(`   Application: ${TAURI_APP_PATH}`);
-        console.log(`   Auto-spawn tauri-driver: ${SPAWN_TAURI_DRIVER}\n`);
-
-        if (!SPAWN_TAURI_DRIVER) {
-            console.log('📡 tauri-driver managed externally (Docker/manual)\n');
-            return;
-        }
-
-        console.log('🔄 Starting tauri-driver...');
-
-        // Spawn tauri-driver process ONCE for all test workers
-        // tauri-driver is installed via cargo and should be in PATH after `cargo install tauri-driver`
-        tauriDriver = spawn('tauri-driver', ['--port', String(TAURI_DRIVER_PORT)], {
-            stdio: ['ignore', 'pipe', 'pipe'],
+    // ensure the rust project is built since we expect this binary to exist for the webdriver sessions
+    onPrepare: () => {
+        spawnSync('pnpm', ['tauri', 'build', '--debug', '--no-bundle'], {
+            cwd: path.resolve(__dirname, '../..'),
+            stdio: 'inherit',
+            shell: true,
         });
+    },
 
-        tauriDriver.stdout?.on('data', (data) => {
-            console.log(`[tauri-driver] ${data.toString().trim()}`);
+    // ensure we are running `tauri-driver` before the session starts so that we can proxy the webdriver requests
+    beforeSession: () => {
+        tauriDriver = spawn(path.resolve(os.homedir(), '.cargo', 'bin', 'tauri-driver'), [], { stdio: [null, process.stdout, process.stderr] });
+
+        tauriDriver.on('error', (error: Error) => {
+            console.error('tauri-driver error:', error);
+            process.exit(1);
         });
-
-        tauriDriver.stderr?.on('data', (data) => {
-            console.error(`[tauri-driver error] ${data.toString().trim()}`);
-        });
-
-        tauriDriver.on('error', (err) => {
-            console.error('❌ Failed to start tauri-driver:', err.message);
-            console.error('   Make sure tauri-driver is installed: cargo install tauri-driver');
-        });
-
-        tauriDriver.on('exit', (code, signal) => {
-            if (code !== 0 && code !== null) {
-                console.error(`❌ tauri-driver exited with code ${code}`);
-            }
-            if (signal) {
-                console.log(`   tauri-driver terminated by signal: ${signal}`);
+        tauriDriver.on('exit', (code: number) => {
+            if (!exit) {
+                console.error('tauri-driver exited with code:', code);
+                process.exit(1);
             }
         });
-
-        // Give tauri-driver time to start and bind to the port
-        return new Promise<void>((resolve) => {
-            setTimeout(() => {
-                console.log('✅ tauri-driver should be ready\n');
-                resolve();
-            }, 2000);
-        });
     },
 
-    /**
-     * Gets executed before initializing the webdriver session and test framework.
-     */
-    beforeSession: function () {
-        // tauri-driver is now spawned in onPrepare, so nothing to do here
-    },
-
-    /**
-     * Gets executed before test execution begins.
-     */
-    before: async function (_capabilities, _specs, browser) {
-        // Wait for the Tauri app to be fully loaded
-        console.log('⏳ Waiting for Tauri application to initialize...');
-
-        // Give the application some time to fully start
-        await browser.pause(2000);
-
-        console.log('✅ Tauri application ready for testing');
-    },
-
-    /**
-     * Function to be executed before a test (in Mocha/Jasmine).
-     */
-    beforeTest: function (test) {
-        console.log(`\n🧪 Running: ${test.title}`);
-    },
-
-    /**
-     * Function to be executed after a test (in Mocha/Jasmine).
-     */
-    afterTest: function (test, _context, { error, passed }) {
-        if (passed) {
-            console.log(`   ✅ Passed: ${test.title}`);
-        } else {
-            console.log(`   ❌ Failed: ${test.title}`);
-            if (error) {
-                console.log(`      Error: ${error.message}`);
-            }
-        }
-    },
-
-    /**
-     * Gets executed after all tests are done.
-     */
-    after: async function () {
-        console.log('\n🏁 Test execution completed');
-    },
-
-    /**
-     * Gets executed right after terminating the webdriver session.
-     */
-    afterSession: function () {
-        // tauri-driver is cleaned up in onComplete, not per-session
-    },
-
-    /**
-     * Gets executed after all workers got shut down and the process is about to exit.
-     */
-    onComplete: function () {
-        // Ensure tauri-driver is stopped even if afterSession wasn't called
-        if (tauriDriver && !tauriDriver.killed) {
-            console.log('🛑 Cleaning up tauri-driver...');
-            tauriDriver.kill('SIGTERM');
-            tauriDriver = null;
-        }
-        console.log('\n✨ All Tauri E2E tests completed\n');
+    // clean up the `tauri-driver` process we spawned at the start of the session
+    afterSession: () => {
+        closeTauriDriver();
     },
 };
 
-// Handle process termination to ensure tauri-driver is cleaned up
-process.on('SIGINT', () => {
-    if (tauriDriver && !tauriDriver.killed) {
-        tauriDriver.kill('SIGTERM');
-    }
-    process.exit(0);
-});
+function closeTauriDriver() {
+    exit = true;
+    tauriDriver?.kill();
+}
 
-process.on('SIGTERM', () => {
-    if (tauriDriver && !tauriDriver.killed) {
-        tauriDriver.kill('SIGTERM');
-    }
-    process.exit(0);
+function onShutdown(fn: CallableFunction) {
+    const cleanup = () => {
+        try {
+            fn();
+        } finally {
+            process.exit();
+        }
+    };
+
+    process.on('exit', cleanup);
+    process.on('SIGINT', cleanup);
+    process.on('SIGTERM', cleanup);
+    process.on('SIGHUP', cleanup);
+    process.on('SIGBREAK', cleanup);
+}
+
+onShutdown(() => {
+    closeTauriDriver();
 });

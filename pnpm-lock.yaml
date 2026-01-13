@@ -59,6 +59,9 @@ importers:
       '@tauri-apps/plugin-stronghold':
         specifier: ^2.3.1
         version: 2.3.1
+      '@wdio/cli':
+        specifier: ^9.23.0
+        version: 9.23.0(@types/node@25.0.6)(expect-webdriverio@5.6.1)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -126,6 +129,9 @@ importers:
       '@types/jsdom':
         specifier: ^27.0.0
         version: 27.0.0
+      '@types/mocha':
+        specifier: ^10.0.10
+        version: 10.0.10
       '@types/node':
         specifier: ^25.0.6
         version: 25.0.6
@@ -141,9 +147,6 @@ importers:
       '@vitest/ui':
         specifier: ^4.0.16
         version: 4.0.16(vitest@4.0.16)
-      '@wdio/cli':
-        specifier: ^9.23.0
-        version: 9.23.0(@types/node@25.0.6)(expect-webdriverio@5.6.1)
       '@wdio/local-runner':
         specifier: ^9.23.0
         version: 9.23.0(@wdio/globals@9.23.0)(webdriverio@9.23.0)
@@ -180,6 +183,9 @@ importers:
       tw-animate-css:
         specifier: ^1.4.0
         version: 1.4.0
+      types:
+        specifier: link:@wdio/globals/types
+        version: link:@wdio/globals/types
       typescript:
         specifier: ~5.8.3
         version: 5.8.3
