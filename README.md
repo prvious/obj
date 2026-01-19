@@ -19,6 +19,7 @@ Obj is a cross-platform desktop application that provides a user-friendly interf
 ## Tech Stack
 
 **Frontend:**
+
 - React 19
 - TypeScript 5.8
 - TanStack Router (file-based routing)
@@ -27,6 +28,7 @@ Obj is a cross-platform desktop application that provides a user-friendly interf
 - shadcn/ui components
 
 **Backend:**
+
 - Tauri 2.x (Rust-based desktop framework)
 - AWS SDK for Rust (aws-sdk-s3)
 - Tokio async runtime
@@ -39,9 +41,9 @@ Obj is a cross-platform desktop application that provides a user-friendly interf
 - pnpm 8+
 - Rust 1.70+ (for Tauri development)
 - Platform-specific dependencies:
-  - **macOS:** Xcode Command Line Tools
-  - **Linux:** Development packages (see [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/))
-  - **Windows:** Visual Studio C++ Build Tools
+    - **macOS:** Xcode Command Line Tools
+    - **Linux:** Development packages (see [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/))
+    - **Windows:** Visual Studio C++ Build Tools
 
 ## Installation
 
@@ -163,10 +165,10 @@ obj/
 
 - [VS Code](https://code.visualstudio.com/)
 - Extensions:
-  - [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode)
-  - [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
-  - [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode)
-  - [ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint)
+    - [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode)
+    - [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+    - [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode)
+    - [ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint)
 
 ## Contributing
 
