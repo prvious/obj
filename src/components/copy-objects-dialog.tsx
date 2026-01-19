@@ -453,8 +453,10 @@ export function CopyObjectsDialog({
                                     </div>
                                 )}
                                 {failCount > 0 && (
-                                    <div className='flex items-center gap-1 text-red-600 dark:text-red-400'>
-                                        <XCircle className='size-4' />
+                                    <div className='flex items-center gap-1 text-destructive'>
+                                        <div className='flex size-5 items-center justify-center rounded-full bg-destructive/10'>
+                                            <XCircle className='size-3' />
+                                        </div>
                                         <span>{failCount} failed</span>
                                     </div>
                                 )}

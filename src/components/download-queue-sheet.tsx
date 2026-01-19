@@ -471,7 +471,11 @@ function StatusIcon({ status }: { status: DownloadStatus }) {
         case 'cancelled':
             return <X className='size-4 text-gray-500' />;
         case 'failed':
-            return <XCircle className='size-4 text-red-500' />;
+            return (
+                <div className='flex size-6 items-center justify-center rounded-full bg-destructive/10'>
+                    <XCircle className='size-4 text-destructive' />
+                </div>
+            );
         case 'retrying':
             return <AlertCircle className='size-4 animate-pulse text-orange-500' />;
         case 'queued':

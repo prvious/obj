@@ -62,8 +62,8 @@ function AppLayout() {
         <SidebarProvider className='[--sidebar-width:16rem]'>
             <AppSidebar className='h-svh' />
 
-            <SidebarInset className='h-svh md:peer-data-[variant=inset]:m-0 bg-transparent p-2'>
-                <div className='flex flex-col size-full bg-background rounded-xl'>
+            <SidebarInset className='h-svh bg-transparent p-2 md:peer-data-[variant=inset]:m-0'>
+                <div className='flex size-full flex-col rounded-xl bg-background'>
                     <header className='flex h-16 shrink-0 items-center justify-between gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12'>
                         <div className='flex items-center gap-2 px-4'>
                             <SidebarTrigger />
@@ -95,7 +95,7 @@ function AppLayout() {
                         </div>
                     </header>
 
-                    <div className='flex flex-1 flex-col overflow-auto p-4 basis-full'>
+                    <div className='flex flex-1 basis-full flex-col overflow-auto p-4'>
                         <ScrollArea className='h-full'>
                             <Outlet />
                         </ScrollArea>

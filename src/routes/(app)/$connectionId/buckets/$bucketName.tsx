@@ -6,16 +6,28 @@ import {
     Upload,
     FolderPlus,
     Download,
-    Loader2,
     RefreshCw,
     Trash2,
     X,
     FolderUp,
     Search,
     Keyboard,
-    ChevronUp,
-    ChevronDown,
-    ChevronsUpDown,
+    ArrowUp,
+    ArrowDown,
+    MoreHorizontal,
+    Copy,
+    Link2,
+    Files,
+    Move,
+    Pencil,
+    Settings2,
+    Eye,
+    ImageIcon,
+    FileCode,
+    History,
+    Shield,
+    Tags,
+    Database,
 } from 'lucide-react';
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
@@ -23,7 +35,7 @@ import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { toast } from 'sonner';
 
 import { BucketBreadcrumb } from '@/components/bucket-breadcrumb';
-import { CompactEmptyState } from '@/components/empty-state';
+import { EmptyState } from '@/components/empty-state';
 import { BulkDownloadOptionsDialog, type BulkDownloadOptions } from '@/components/bulk-download-options-dialog';
 import { BulkDownloadProgressDialog } from '@/components/bulk-download-progress-dialog';
 import { BulkObjectTaggingDialog } from '@/components/bulk-object-tagging-dialog';
@@ -32,7 +44,7 @@ import { BulkUploadProgressDialog } from '@/components/bulk-upload-progress-dial
 import { CopyObjectsDialog } from '@/components/copy-objects-dialog';
 import { DeleteObjectsDialog } from '@/components/delete-objects-dialog';
 import { EditObjectMetadataDialog } from '@/components/edit-object-metadata-dialog';
-import { ImagePreviewDialog } from '@/components/image-preview-dialog';
+import { ImagePreviewDialog, hasImageExtension } from '@/components/image-preview-dialog';
 import { ObjectAclDialog } from '@/components/object-acl-dialog';
 import { ObjectFilterPanel } from '@/components/object-filter-panel';
 import { ObjectTaggingDialog } from '@/components/object-tagging-dialog';
@@ -40,7 +52,7 @@ import { ObjectVersionsSheet } from '@/components/object-versions-sheet';
 import { PresignedUrlDialog } from '@/components/presigned-url-dialog';
 import { RenameObjectDialog } from '@/components/rename-object-dialog';
 import { ChangeStorageClassDialog } from '@/components/change-storage-class-dialog';
-import { TextPreviewDialog } from '@/components/text-preview-dialog';
+import { TextPreviewDialog, hasTextExtension } from '@/components/text-preview-dialog';
 import { ViewObjectMetadataDialog } from '@/components/view-object-metadata-dialog';
 import { DownloadProgressDialog } from '@/components/download-progress-dialog';
 import { DropZoneOverlay } from '@/components/drop-zone-overlay';
@@ -55,6 +67,8 @@ import { UploadProgressDialog } from '@/components/upload-progress-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@/components/ui/table';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useKeyboardShortcuts, getModKey, type KeyboardShortcut } from '@/hooks';
 import { validateConnection } from '@/lib/route-guards';
 import { downloadObject, downloadObjectsBulk, downloadFolder } from '@/types/download';
@@ -1548,19 +1562,27 @@ function BucketViewPage() {
 
             {/* Loading State */}
             {isLoading && !error && (
-                <div className='flex items-center justify-center py-12' data-testid='loading-indicator'>
-                    <Loader2 className='size-8 animate-spin text-muted-foreground' />
-                    <span className='ml-2 text-muted-foreground'>Loading objects...</span>
+                <div className='flex h-64 w-full items-center justify-center rounded-lg border border-dashed' data-testid='loading-indicator'>
+                    <div className='flex flex-col items-center gap-2 text-muted-foreground'>
+                        <div className='relative'>
+                            <div className='absolute inset-0 animate-ping rounded-full bg-primary/20' />
+                            <Database className='size-8 animate-pulse text-primary' />
+                        </div>
+                        <div className='flex flex-col items-center gap-1'>
+                            <span className='font-semibold text-foreground'>Loading objects</span>
+                            <span className='text-xs'>Please wait...</span>
+                        </div>
+                    </div>
                 </div>
             )}
 
             {/* Object List */}
             {!isLoading && !error && (
-                <div className='rounded-md border'>
-                    <table className='w-full'>
-                        <thead className='bg-muted'>
-                            <tr className='border-b'>
-                                <th className='w-10 p-3'>
+                <div className='flex-1 rounded-md border bg-card'>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead className='w-10'>
                                     {fileItems.length > 0 && (
                                         <Checkbox
                                             checked={allFilesSelected}
@@ -1570,96 +1592,86 @@ function BucketViewPage() {
                                             className={someFilesSelected && !allFilesSelected ? 'data-[state=unchecked]:bg-primary/30' : ''}
                                         />
                                     )}
-                                </th>
-                                <th className='p-3 text-left text-sm font-medium'>
+                                </TableHead>
+                                <TableHead>
                                     <button
                                         onClick={() => handleSort('name')}
                                         className='flex items-center gap-1 transition-colors hover:text-foreground'
                                         data-testid='sort-name'
                                     >
                                         Name
-                                        {sortState.column === 'name' ? (
-                                            sortState.direction === 'asc' ? (
-                                                <ChevronUp className='size-4' />
-                                            ) : (
-                                                <ChevronDown className='size-4' />
-                                            )
-                                        ) : (
-                                            <ChevronsUpDown className='size-4 text-muted-foreground/50' />
-                                        )}
+                                        {sortState.column === 'name' &&
+                                            (sortState.direction === 'asc' ? <ArrowUp className='size-4' /> : <ArrowDown className='size-4' />)}
                                     </button>
-                                </th>
-                                <th className='p-3 text-left text-sm font-medium'>
+                                </TableHead>
+                                <TableHead>
                                     <button
                                         onClick={() => handleSort('size')}
                                         className='flex items-center gap-1 transition-colors hover:text-foreground'
                                         data-testid='sort-size'
                                     >
                                         Size
-                                        {sortState.column === 'size' ? (
-                                            sortState.direction === 'asc' ? (
-                                                <ChevronUp className='size-4' />
-                                            ) : (
-                                                <ChevronDown className='size-4' />
-                                            )
-                                        ) : (
-                                            <ChevronsUpDown className='size-4 text-muted-foreground/50' />
-                                        )}
+                                        {sortState.column === 'size' &&
+                                            (sortState.direction === 'asc' ? <ArrowUp className='size-4' /> : <ArrowDown className='size-4' />)}
                                     </button>
-                                </th>
-                                <th className='p-3 text-left text-sm font-medium'>
+                                </TableHead>
+                                <TableHead>
                                     <button
                                         onClick={() => handleSort('lastModified')}
                                         className='flex items-center gap-1 transition-colors hover:text-foreground'
                                         data-testid='sort-modified'
                                     >
                                         Modified
-                                        {sortState.column === 'lastModified' ? (
-                                            sortState.direction === 'asc' ? (
-                                                <ChevronUp className='size-4' />
-                                            ) : (
-                                                <ChevronDown className='size-4' />
-                                            )
-                                        ) : (
-                                            <ChevronsUpDown className='size-4 text-muted-foreground/50' />
-                                        )}
+                                        {sortState.column === 'lastModified' &&
+                                            (sortState.direction === 'asc' ? <ArrowUp className='size-4' /> : <ArrowDown className='size-4' />)}
                                     </button>
-                                </th>
-                                <th className='p-3 text-left text-sm font-medium'>
+                                </TableHead>
+                                <TableHead>
                                     <button
                                         onClick={() => handleSort('storageClass')}
                                         className='flex items-center gap-1 transition-colors hover:text-foreground'
                                         data-testid='sort-storage-class'
                                     >
                                         Storage Class
-                                        {sortState.column === 'storageClass' ? (
-                                            sortState.direction === 'asc' ? (
-                                                <ChevronUp className='size-4' />
-                                            ) : (
-                                                <ChevronDown className='size-4' />
-                                            )
-                                        ) : (
-                                            <ChevronsUpDown className='size-4 text-muted-foreground/50' />
-                                        )}
+                                        {sortState.column === 'storageClass' &&
+                                            (sortState.direction === 'asc' ? <ArrowUp className='size-4' /> : <ArrowDown className='size-4' />)}
                                     </button>
-                                </th>
-                                <th className='p-3 text-right text-sm font-medium'>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                                </TableHead>
+                                <TableHead className='text-right'>Actions</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {sortedItems.length === 0 ? (
-                                <tr>
-                                    <td colSpan={6} data-testid='empty-folder-message'>
-                                        <CompactEmptyState
-                                            variant={searchFilter || hasActiveFilters(advancedFilterConfig) ? 'search' : 'empty'}
-                                            message={
-                                                searchFilter || hasActiveFilters(advancedFilterConfig)
-                                                    ? 'No items match your search or filters'
-                                                    : 'This folder is empty. Upload files or create a folder to get started.'
-                                            }
-                                        />
-                                    </td>
-                                </tr>
+                                <TableRow>
+                                    <TableCell colSpan={6} data-testid='empty-folder-message'>
+                                        {searchFilter || hasActiveFilters(advancedFilterConfig) ? (
+                                            <EmptyState
+                                                variant='no-results'
+                                                icon={Search}
+                                                title='No items match'
+                                                description='Try adjusting your search or filter criteria to find your files.'
+                                                tips={undefined}
+                                                data-testid='object-search-empty-state'
+                                            />
+                                        ) : (
+                                            <EmptyState
+                                                variant='empty-folder'
+                                                action={{
+                                                    label: 'Upload Files',
+                                                    onClick: handleUpload,
+                                                    icon: Upload,
+                                                }}
+                                                secondaryAction={{
+                                                    label: 'Create Folder',
+                                                    onClick: handleNewFolderClick,
+                                                    icon: FolderPlus,
+                                                    variant: 'outline',
+                                                }}
+                                                data-testid='object-empty-state'
+                                            />
+                                        )}
+                                    </TableCell>
+                                </TableRow>
                             ) : (
                                 sortedItems.map((item) => {
                                     // Get the index in fileItems array for shift-click selection
@@ -1694,14 +1706,14 @@ function BucketViewPage() {
                                             onRename={handleRename}
                                             onChangeStorageClass={handleChangeStorageClass}
                                         >
-                                            <tr
-                                                className={`${item.type === 'folder' ? 'cursor-pointer' : 'cursor-pointer select-none'} ${isSelected ? 'bg-primary/10' : ''} hover:bg-muted/50`}
+                                            <TableRow
+                                                className={`${item.type === 'folder' ? 'cursor-pointer' : 'cursor-pointer select-none'} ${isSelected ? 'bg-primary/10' : ''}`}
                                                 onClick={item.type === 'folder' ? () => handleFolderClick(item.key) : (e) => handleRowClick(item, fileIndex, e)}
                                                 data-testid={
                                                     item.type === 'folder' ? `folder-${item.displayName.replace('/', '')}` : `file-${item.displayName}`
                                                 }
                                             >
-                                                <td className='w-10 p-3'>
+                                                <TableCell className='w-10'>
                                                     {item.type === 'file' && (
                                                         <Checkbox
                                                             checked={isSelected}
@@ -1711,8 +1723,8 @@ function BucketViewPage() {
                                                             data-testid={`checkbox-${item.displayName}`}
                                                         />
                                                     )}
-                                                </td>
-                                                <td className='p-3'>
+                                                </TableCell>
+                                                <TableCell>
                                                     <div className='flex items-center gap-2'>
                                                         {item.type === 'folder' ? (
                                                             <FolderOpen className='size-4 text-amber-500' />
@@ -1721,46 +1733,135 @@ function BucketViewPage() {
                                                         )}
                                                         <span className={item.type === 'folder' ? 'font-medium' : ''}>{item.displayName}</span>
                                                     </div>
-                                                </td>
-                                                <td className='p-3 text-sm text-muted-foreground'>{item.size}</td>
-                                                <td className='p-3 text-sm text-muted-foreground'>{item.lastModified}</td>
-                                                <td className='p-3 text-sm text-muted-foreground'>{item.storageClass}</td>
-                                                <td className='p-3 text-right'>
-                                                    {item.type === 'file' && (
-                                                        <div className='flex items-center justify-end gap-1'>
+                                                </TableCell>
+                                                <TableCell className='text-muted-foreground'>{item.size}</TableCell>
+                                                <TableCell className='text-muted-foreground'>{item.lastModified}</TableCell>
+                                                <TableCell className='text-muted-foreground'>{item.storageClass}</TableCell>
+                                                <TableCell className='text-right'>
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger className='h-8 w-8 p-0'>
                                                             <Button
                                                                 variant='ghost'
-                                                                size='sm'
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    handleDownload(item.key);
-                                                                }}
-                                                                data-testid={`download-btn-${item.displayName}`}
+                                                                size='icon'
+                                                                className='h-8 w-8 p-0'
+                                                                onClick={(e) => e.stopPropagation()}
+                                                                data-testid={`actions-btn-${item.displayName}`}
                                                             >
-                                                                <Download className='size-4' />
+                                                                <span className='sr-only'>Open menu</span>
+                                                                <MoreHorizontal className='size-4' />
                                                             </Button>
-                                                            <Button
-                                                                variant='ghost'
-                                                                size='sm'
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    handleDeleteSingle(item);
-                                                                }}
-                                                                className='text-destructive hover:bg-destructive/10 hover:text-destructive'
-                                                                data-testid={`delete-btn-${item.displayName}`}
-                                                            >
-                                                                <Trash2 className='size-4' />
-                                                            </Button>
-                                                        </div>
-                                                    )}
-                                                </td>
-                                            </tr>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent align='end' onClick={(e) => e.stopPropagation()}>
+                                                            {item.type === 'folder' ? (
+                                                                <>
+                                                                    <DropdownMenuItem onClick={() => handleFolderClick(item.key)}>
+                                                                        <FolderOpen className='mr-2 size-4' />
+                                                                        Open
+                                                                    </DropdownMenuItem>
+                                                                    <DropdownMenuItem onClick={() => handleFolderDownloadClick(item.key)}>
+                                                                        <Download className='mr-2 size-4' />
+                                                                        Download Folder
+                                                                    </DropdownMenuItem>
+                                                                    <DropdownMenuSeparator />
+                                                                    <DropdownMenuItem
+                                                                        onClick={async () => {
+                                                                            try {
+                                                                                await navigator.clipboard.writeText(item.key);
+                                                                                toast.success('Path copied to clipboard');
+                                                                            } catch {
+                                                                                toast.error('Failed to copy to clipboard');
+                                                                            }
+                                                                        }}
+                                                                    >
+                                                                        <Copy className='mr-2 size-4' />
+                                                                        Copy Path
+                                                                    </DropdownMenuItem>
+                                                                </>
+                                                            ) : (
+                                                                <>
+                                                                    <DropdownMenuItem
+                                                                        onClick={() => handleDownload(item.key)}
+                                                                        data-testid={`download-btn-${item.displayName}`}
+                                                                    >
+                                                                        <Download className='mr-2 size-4' />
+                                                                        Download
+                                                                    </DropdownMenuItem>
+                                                                    {hasImageExtension(item.displayName) && (
+                                                                        <DropdownMenuItem onClick={() => handlePreview(item)}>
+                                                                            <ImageIcon className='mr-2 size-4' />
+                                                                            Preview Image
+                                                                        </DropdownMenuItem>
+                                                                    )}
+                                                                    {hasTextExtension(item.displayName) && (
+                                                                        <DropdownMenuItem onClick={() => handleTextPreview(item)}>
+                                                                            <FileCode className='mr-2 size-4' />
+                                                                            Preview Text
+                                                                        </DropdownMenuItem>
+                                                                    )}
+                                                                    <DropdownMenuSeparator />
+                                                                    <DropdownMenuItem onClick={() => handleCopySingle(item)}>
+                                                                        <Files className='mr-2 size-4' />
+                                                                        Copy to...
+                                                                    </DropdownMenuItem>
+                                                                    <DropdownMenuItem onClick={() => handleMoveSingle(item)}>
+                                                                        <Move className='mr-2 size-4' />
+                                                                        Move to...
+                                                                    </DropdownMenuItem>
+                                                                    <DropdownMenuItem onClick={() => handleRename(item)}>
+                                                                        <Pencil className='mr-2 size-4' />
+                                                                        Rename
+                                                                    </DropdownMenuItem>
+                                                                    <DropdownMenuSeparator />
+                                                                    <DropdownMenuItem onClick={() => handleGetPresignedUrl(item)}>
+                                                                        <Link2 className='mr-2 size-4' />
+                                                                        Get Presigned URL...
+                                                                    </DropdownMenuItem>
+                                                                    <DropdownMenuItem onClick={() => handleEditMetadata(item)}>
+                                                                        <Settings2 className='mr-2 size-4' />
+                                                                        Edit Metadata
+                                                                    </DropdownMenuItem>
+                                                                    <DropdownMenuItem onClick={() => handleEditTags(item)}>
+                                                                        <Tags className='mr-2 size-4' />
+                                                                        Edit Tags
+                                                                    </DropdownMenuItem>
+                                                                    <DropdownMenuItem onClick={() => handleChangeStorageClass(item)}>
+                                                                        <Database className='mr-2 size-4' />
+                                                                        Change Storage Class
+                                                                    </DropdownMenuItem>
+                                                                    <DropdownMenuSeparator />
+                                                                    <DropdownMenuItem onClick={() => handleViewMetadata(item)}>
+                                                                        <Eye className='mr-2 size-4' />
+                                                                        View Metadata
+                                                                    </DropdownMenuItem>
+                                                                    <DropdownMenuItem onClick={() => handleViewVersions(item)}>
+                                                                        <History className='mr-2 size-4' />
+                                                                        View Versions
+                                                                    </DropdownMenuItem>
+                                                                    <DropdownMenuItem onClick={() => handleManageAccess(item)}>
+                                                                        <Shield className='mr-2 size-4' />
+                                                                        Manage Access
+                                                                    </DropdownMenuItem>
+                                                                    <DropdownMenuSeparator />
+                                                                    <DropdownMenuItem
+                                                                        onClick={() => handleDeleteSingle(item)}
+                                                                        className='text-destructive focus:text-destructive'
+                                                                        data-testid={`delete-btn-${item.displayName}`}
+                                                                    >
+                                                                        <Trash2 className='mr-2 size-4' />
+                                                                        Delete
+                                                                    </DropdownMenuItem>
+                                                                </>
+                                                            )}
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
+                                                </TableCell>
+                                            </TableRow>
                                         </ObjectContextMenu>
                                     );
                                 })
                             )}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
 
                     {/* Pagination Controls */}
                     <PaginationControls
