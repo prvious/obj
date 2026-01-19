@@ -21,7 +21,6 @@ import { useNavigate } from '@tanstack/react-router';
 
 import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -29,6 +28,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import type { S3Bucket, BucketSortConfig, BucketViewMode, BucketFilterConfig, BucketAction, CreateBucketInput } from '../types';
 
 import { CreateBucketDialog } from './create-bucket-dialog';
+import { InputGroup, InputGroupAddon, InputGroupInput } from './ui/input-group';
 
 interface BucketListProps {
     buckets: S3Bucket[];
@@ -137,7 +137,7 @@ export function BucketList({ buckets, loading = false, error = null, connectionI
 
     if (loading) {
         return (
-            <div className='flex h-[400px] w-full items-center justify-center rounded-lg border border-dashed'>
+            <div className='flex h-100 w-full items-center justify-center rounded-lg border border-dashed'>
                 <div className='flex flex-col items-center gap-2 text-muted-foreground'>
                     <div className='relative'>
                         <div className='absolute inset-0 animate-ping rounded-full bg-primary/20' />
@@ -154,7 +154,7 @@ export function BucketList({ buckets, loading = false, error = null, connectionI
 
     if (error) {
         return (
-            <div className='flex h-[400px] w-full items-center justify-center rounded-lg border border-dashed border-destructive/50 bg-destructive/5'>
+            <div className='flex h-100 w-full items-center justify-center rounded-lg border border-dashed border-destructive/50 bg-destructive/5'>
                 <div className='flex flex-col items-center gap-2 text-destructive'>
                     <div className='flex size-12 items-center justify-center rounded-full bg-destructive/10'>
                         <span className='text-2xl'>⚠</span>
@@ -172,9 +172,12 @@ export function BucketList({ buckets, loading = false, error = null, connectionI
         <div className='flex h-full flex-col gap-4'>
             <div className='flex flex-col justify-between gap-4 sm:flex-row sm:items-center'>
                 <div className='flex items-center gap-2'>
-                    <div className='relative flex-1 sm:w-64'>
-                        <Search className='absolute top-2.5 left-2.5 size-4 text-muted-foreground' />
-                        <Input
+                    <InputGroup className='relative flex-1 sm:w-64'>
+                        <InputGroupAddon align='inline-start'>
+                            <Search />
+                        </InputGroupAddon>
+
+                        <InputGroupInput
                             type='text'
                             placeholder='Search buckets...'
                             value={filterConfig.searchText}
@@ -184,10 +187,9 @@ export function BucketList({ buckets, loading = false, error = null, connectionI
                                     searchText: e.target.value,
                                 }))
                             }
-                            className='pl-9'
                             aria-label='Search buckets'
                         />
-                    </div>
+                    </InputGroup>
                     {uniqueRegions.length > 1 && (
                         <Select
                             value={filterConfig.region || 'all'}
@@ -198,7 +200,7 @@ export function BucketList({ buckets, loading = false, error = null, connectionI
                                 }))
                             }
                         >
-                            <SelectTrigger className='w-[180px]' aria-label='Filter by region'>
+                            <SelectTrigger className='w-45' aria-label='Filter by region'>
                                 <SelectValue>All regions</SelectValue>
                             </SelectTrigger>
                             <SelectContent>
@@ -286,14 +288,14 @@ export function BucketList({ buckets, loading = false, error = null, connectionI
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead className='w-[400px] cursor-pointer' onClick={() => toggleSort('name')}>
+                                <TableHead className='w-100 cursor-pointer' onClick={() => toggleSort('name')}>
                                     <div className='flex items-center'>Name {renderSortIcon('name')}</div>
                                 </TableHead>
                                 <TableHead>Region</TableHead>
                                 <TableHead className='cursor-pointer' onClick={() => toggleSort('createdAt')}>
                                     <div className='flex items-center'>Created {renderSortIcon('createdAt')}</div>
                                 </TableHead>
-                                <TableHead className='w-[100px] text-right'>Actions</TableHead>
+                                <TableHead className='w-25 text-right'>Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>

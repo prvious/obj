@@ -152,7 +152,7 @@ function CredentialManagerPage() {
                                         </InputGroupAddon>
                                     </InputGroup>
                                     <Select value={profileFilter} onValueChange={(value) => setProfileFilter(value as ConnectionProfile | 'ALL')}>
-                                        <SelectTrigger className='w-[140px]' data-testid='profile-filter'>
+                                        <SelectTrigger className='w-35' data-testid='profile-filter'>
                                             <SelectValue>
                                                 {(value: ConnectionProfile | 'ALL' | null) => {
                                                     if (!value || value === 'ALL') {

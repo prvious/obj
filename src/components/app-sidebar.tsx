@@ -264,19 +264,22 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                         const isActive = currentBucketName === bucket.name;
                                         return (
                                             <SidebarMenuItem key={bucket.name}>
-                                                <SidebarMenuButton asChild isActive={isActive} tooltip={bucket.name}>
-                                                    <Link
-                                                        to='/$connectionId/buckets/$bucketName'
-                                                        params={{
-                                                            connectionId: connectionId,
-                                                            bucketName: bucket.name,
-                                                        }}
-                                                        className='flex w-full items-center gap-2'
-                                                    >
-                                                        <FolderOpen className='size-4 shrink-0' />
-                                                        <span className='truncate'>{bucket.name}</span>
-                                                    </Link>
-                                                </SidebarMenuButton>
+                                                <SidebarMenuButton
+                                                    isActive={isActive}
+                                                    render={
+                                                        <Link
+                                                            to='/$connectionId/buckets/$bucketName'
+                                                            params={{
+                                                                connectionId: connectionId,
+                                                                bucketName: bucket.name,
+                                                            }}
+                                                            className='flex w-full items-center gap-2'
+                                                        >
+                                                            <FolderOpen className='size-4 shrink-0' />
+                                                            <span className='truncate'>{bucket.name}</span>
+                                                        </Link>
+                                                    }
+                                                />
                                             </SidebarMenuItem>
                                         );
                                     })}
@@ -293,9 +296,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         <SidebarMenuItem>
                             <DropdownMenu>
                                 <DropdownMenuTrigger className='w-full'>
-                                    <SidebarMenuButton
-                                        size='lg'
-                                        className='w-full data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground'
+                                    <Button
+                                        variant='outline'
+                                        className='ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground w-full flex h-12 items-center gap-2 overflow-hidden rounded-md px-2 text-left text-sm outline-none transition-[width,height,padding] focus-visible:ring-2'
                                     >
                                         <div className='flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary/10'>
                                             {getProviderLogo(connection.provider) ? (
@@ -328,7 +331,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                             <span className='truncate text-xs'>{PROVIDER_CONFIG[connection.provider]?.label || connection.provider}</span>
                                         </div>
                                         <ChevronsUpDown className='ml-auto size-4' />
-                                    </SidebarMenuButton>
+                                    </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent
                                     className='w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg'

@@ -70,61 +70,6 @@ impl AppState {
     }
 }
 
-/// Determine the startup route based on active connection
-fn determine_startup_route<R: tauri::Runtime>(
-    app_handle: &tauri::AppHandle<R>,
-    state: &tauri::State<AppState>,
-) -> Result<String, Box<dyn std::error::Error>> {
-    use tauri_plugin_store::StoreExt;
-
-    // Try to get the active connection from the store
-    let store = app_handle.store("store.json")?;
-
-    let active_connection_id: Option<String> = store
-        .get("active-connection-id")
-        .and_then(|v| v.as_str().map(|s| s.to_string()));
-
-    log::info!(
-        "🔵 Active connection ID from store: {:?}",
-        active_connection_id
-    );
-
-    // If no active connection, return home route
-    let Some(connection_id) = active_connection_id else {
-        log::info!("✅ No active connection, using home route");
-        return Ok("/".to_string());
-    };
-
-    // Check if the connection still exists in storage
-    let storage_guard = state.get_storage()?;
-    let storage = storage_guard
-        .as_ref()
-        .ok_or("Storage service not initialized")?;
-
-    match storage.connection_exists(&connection_id) {
-        Ok(true) => {
-            log::info!(
-                "✅ Active connection exists, using route: /{}/buckets",
-                connection_id
-            );
-            Ok(format!("/{}/buckets", connection_id))
-        }
-        Ok(false) => {
-            log::info!("⚠️  Active connection no longer exists, clearing and using home route");
-            // Clear the active connection from store since it no longer exists
-            store.delete("active-connection-id");
-            if let Err(e) = store.save() {
-                log::error!("❌ Failed to save store: {}", e);
-            }
-            Ok("/".to_string())
-        }
-        Err(e) => {
-            log::error!("❌ Failed to check connection existence: {}", e);
-            Ok("/".to_string())
-        }
-    }
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -174,27 +119,20 @@ pub fn run() {
         .manage(AppState::default())
         .manage(TransferStatisticsAppState::default())
         .setup(|app| {
-            log::info!("🔵 App setup: Determining startup route");
+            log::info!("🔵 App setup: Creating main window");
 
-            let app_handle = app.handle();
-            let state = app_handle.state::<AppState>();
-
-            // Determine the startup route
-            let startup_route = determine_startup_route(app_handle, &state)?;
-            log::info!("✅ Startup route determined: {}", startup_route);
-
-            // Create a window with the determined route
-            let base_url = "http://localhost:1420";
-            let url = format!("{}{}", base_url, startup_route);
-            log::info!("🔵 Creating window with URL: {}", url);
-
+            // Create the main window - let the frontend handle routing via get_startup_route
             let _ = tauri::WebviewWindowBuilder::new(
                 app,
                 "main",
-                tauri::WebviewUrl::External(url.parse().unwrap()),
+                tauri::WebviewUrl::App("index.html".into()),
             )
             .title("Obj")
+            .min_inner_size(900.0, 600.0)
+            .resizable(true)
             .build()?;
+
+            log::info!("✅ Main window created");
 
             Ok(())
         })

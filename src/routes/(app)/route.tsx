@@ -12,6 +12,7 @@ import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { getConnections } from '@/lib/route-guards';
 import { initActivityLog } from '@/hooks/use-activity-log';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 export const Route = createFileRoute('/(app)')({
     component: AppLayout,
@@ -59,42 +60,46 @@ function AppLayout() {
 
     return (
         <SidebarProvider className='[--sidebar-width:16rem]'>
-            <AppSidebar />
+            <AppSidebar className='h-svh' />
 
-            <SidebarInset>
-                <header className='flex h-16 shrink-0 items-center justify-between gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12'>
-                    <div className='flex items-center gap-2 px-4'>
-                        <SidebarTrigger />
-                        <Separator orientation='vertical' className='mr-2 h-4 data-[orientation=vertical]:self-center' />
-                        <AppBreadcrumb />
-                    </div>
-                    <div className='flex items-center gap-2 px-4'>
-                        <Button variant='ghost' size='icon' onClick={() => setIsActivityLogOpen(true)} title='Activity Log' data-testid='activity-log-btn'>
-                            <Clock className='size-4' />
-                        </Button>
-                        <Button
-                            variant='ghost'
-                            size='icon'
-                            onClick={() => setIsTransferStatisticsOpen(true)}
-                            title='Transfer Statistics'
-                            data-testid='transfer-statistics-btn'
-                        >
-                            <BarChart3 className='size-4' />
-                        </Button>
-                        <Button
-                            variant='ghost'
-                            size='icon'
-                            onClick={() => setIsTransferManagerOpen(true)}
-                            title='Transfer Manager'
-                            data-testid='transfer-manager-btn'
-                        >
-                            <ArrowUpDown className='size-4' />
-                        </Button>
-                    </div>
-                </header>
+            <SidebarInset className='h-svh md:peer-data-[variant=inset]:m-0 bg-transparent p-2'>
+                <div className='flex flex-col size-full bg-background rounded-xl'>
+                    <header className='flex h-16 shrink-0 items-center justify-between gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12'>
+                        <div className='flex items-center gap-2 px-4'>
+                            <SidebarTrigger />
+                            <Separator orientation='vertical' className='mr-2 h-4 data-[orientation=vertical]:self-center' />
+                            <AppBreadcrumb />
+                        </div>
+                        <div className='flex items-center gap-2 px-4'>
+                            <Button variant='ghost' size='icon' onClick={() => setIsActivityLogOpen(true)} title='Activity Log' data-testid='activity-log-btn'>
+                                <Clock className='size-4' />
+                            </Button>
+                            <Button
+                                variant='ghost'
+                                size='icon'
+                                onClick={() => setIsTransferStatisticsOpen(true)}
+                                title='Transfer Statistics'
+                                data-testid='transfer-statistics-btn'
+                            >
+                                <BarChart3 className='size-4' />
+                            </Button>
+                            <Button
+                                variant='ghost'
+                                size='icon'
+                                onClick={() => setIsTransferManagerOpen(true)}
+                                title='Transfer Manager'
+                                data-testid='transfer-manager-btn'
+                            >
+                                <ArrowUpDown className='size-4' />
+                            </Button>
+                        </div>
+                    </header>
 
-                <div className='flex flex-1 flex-col overflow-hidden p-4'>
-                    <Outlet />
+                    <div className='flex flex-1 flex-col overflow-auto p-4 basis-full'>
+                        <ScrollArea className='h-full'>
+                            <Outlet />
+                        </ScrollArea>
+                    </div>
                 </div>
             </SidebarInset>
 

@@ -117,9 +117,9 @@ describe('Saved Search Helper Functions', () => {
             expect(exportItem.maxResultsPerBucket).toBe(100);
             expect(exportItem.maxTotalResults).toBe(500);
             // Should not include id, connectionId, timestamps, or usageCount
-            expect((exportItem as Record<string, unknown>).id).toBeUndefined();
-            expect((exportItem as Record<string, unknown>).connectionId).toBeUndefined();
-            expect((exportItem as Record<string, unknown>).createdAt).toBeUndefined();
+            expect((exportItem as unknown as Record<string, unknown>).id).toBeUndefined();
+            expect((exportItem as unknown as Record<string, unknown>).connectionId).toBeUndefined();
+            expect((exportItem as unknown as Record<string, unknown>).createdAt).toBeUndefined();
         });
     });
 

@@ -2,32 +2,15 @@
  * Utilities for persisting the active connection ID using Tauri Store
  */
 
-import { Store } from '@tauri-apps/plugin-store';
-
-const ACTIVE_CONNECTION_KEY = 'active-connection-id';
-let storeInstance: Store | null = null;
-
-/**
- * Get or create the store instance
- */
-async function getStore(): Promise<Store> {
-    if (!storeInstance) {
-        storeInstance = await Store.load('store.json');
-    }
-    return storeInstance;
-}
+import { getAppStateStore, APP_STATE_KEYS, safeSet, safeGet, safeDelete } from './store';
 
 /**
  * Save the active connection ID to Tauri Store
+ * Uses auto-save, so no manual save() call needed
  */
 export async function saveActiveConnection(connectionId: string): Promise<void> {
-    try {
-        const store = await getStore();
-        await store.set(ACTIVE_CONNECTION_KEY, connectionId);
-        await store.save();
-    } catch (error) {
-        console.error('Failed to save active connection:', error);
-    }
+    const store = await getAppStateStore();
+    await safeSet(store, APP_STATE_KEYS.ACTIVE_CONNECTION_ID, connectionId);
 }
 
 /**
@@ -35,8 +18,8 @@ export async function saveActiveConnection(connectionId: string): Promise<void> 
  */
 export async function getActiveConnection(): Promise<string | null> {
     try {
-        const store = await getStore();
-        const value = await store.get<string>(ACTIVE_CONNECTION_KEY);
+        const store = await getAppStateStore();
+        const value = await safeGet<string>(store, APP_STATE_KEYS.ACTIVE_CONNECTION_ID);
         return value ?? null;
     } catch (error) {
         console.error('Failed to get active connection:', error);
@@ -49,10 +32,10 @@ export async function getActiveConnection(): Promise<string | null> {
  */
 export async function clearActiveConnection(): Promise<void> {
     try {
-        const store = await getStore();
-        await store.delete(ACTIVE_CONNECTION_KEY);
-        await store.save();
+        const store = await getAppStateStore();
+        await safeDelete(store, APP_STATE_KEYS.ACTIVE_CONNECTION_ID);
     } catch (error) {
         console.error('Failed to clear active connection:', error);
+        // Don't throw on clear failures - just log
     }
 }
