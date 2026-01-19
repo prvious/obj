@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { X, CheckCircle2, XCircle, AlertTriangle, FolderUp } from 'lucide-react';
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -18,17 +18,44 @@ export function FolderUploadProgressDialog({ isOpen, onClose, folderUploadId }: 
     const [progress, setProgress] = useState<FolderUploadProgress | null>(null);
     const [isCancelling, setIsCancelling] = useState(false);
 
-    // Subscribe to folder upload progress events
+    // Use refs to track the latest folderUploadId and buffered progress
+    // This solves the race condition where events arrive before folderUploadId is set
+    const folderUploadIdRef = useRef<string | null>(null);
+    const bufferedProgressRef = useRef<Map<string, FolderUploadProgress>>(new Map());
+
+    // Keep folderUploadIdRef in sync with prop
     useEffect(() => {
-        if (!isOpen || !folderUploadId) return;
+        folderUploadIdRef.current = folderUploadId;
+
+        // If we have buffered progress for this folderUploadId, use it immediately
+        if (folderUploadId && bufferedProgressRef.current.has(folderUploadId)) {
+            setProgress(bufferedProgressRef.current.get(folderUploadId)!);
+            bufferedProgressRef.current.delete(folderUploadId);
+        }
+    }, [folderUploadId]);
+
+    // Subscribe to folder upload progress events when dialog opens
+    // We subscribe even before folderUploadId is set to capture early events
+    useEffect(() => {
+        if (!isOpen) return;
 
         let unlisten: (() => void) | null = null;
+        // Capture the ref value for use in cleanup
+        const buffer = bufferedProgressRef.current;
 
         const setup = async () => {
             unlisten = await onFolderUploadProgress((progressUpdate) => {
-                if (progressUpdate.folderUploadId === folderUploadId) {
+                const currentFolderUploadId = folderUploadIdRef.current;
+
+                if (currentFolderUploadId && progressUpdate.folderUploadId === currentFolderUploadId) {
+                    // We have the folderUploadId and it matches - update progress
                     setProgress(progressUpdate);
+                } else if (!currentFolderUploadId) {
+                    // folderUploadId not set yet - buffer this progress update
+                    // We'll check it when folderUploadId becomes available
+                    buffer.set(progressUpdate.folderUploadId, progressUpdate);
                 }
+                // If folderUploadId is set but doesn't match, ignore this event
             });
         };
 
@@ -38,8 +65,10 @@ export function FolderUploadProgressDialog({ isOpen, onClose, folderUploadId }: 
             if (unlisten) {
                 unlisten();
             }
+            // Clear buffer when dialog closes
+            buffer.clear();
         };
-    }, [isOpen, folderUploadId]);
+    }, [isOpen]);
 
     // Reset state when dialog closes
     useEffect(() => {

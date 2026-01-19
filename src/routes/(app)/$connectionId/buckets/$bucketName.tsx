@@ -620,15 +620,23 @@ function BucketViewPage() {
 
             if (selectedPaths.length === 1) {
                 // Single file - use the simple upload flow
-                const response = await uploadObject({
-                    bucketName,
-                    connectionId,
-                    filePath: selectedPaths[0],
-                    prefix: prefix || undefined,
-                });
-
-                setCurrentUploadId(response.uploadId);
+                // Open dialog first to establish event listener before upload starts
                 setUploadDialogOpen(true);
+
+                try {
+                    const response = await uploadObject({
+                        bucketName,
+                        connectionId,
+                        filePath: selectedPaths[0],
+                        prefix: prefix || undefined,
+                    });
+
+                    setCurrentUploadId(response.uploadId);
+                } catch (error) {
+                    console.error('Failed to start upload:', error);
+                    // Close dialog on error
+                    setUploadDialogOpen(false);
+                }
             } else {
                 // Multiple files - prepare for bulk upload
                 const filesToUpload: FileToUpload[] = selectedPaths.map((filePath) => {
@@ -646,7 +654,7 @@ function BucketViewPage() {
                 setBulkUploadOptionsOpen(true);
             }
         } catch (error) {
-            console.error('Failed to start upload:', error);
+            console.error('Failed to open file picker:', error);
         }
     }, [bucketName, connectionId, prefix]);
 
@@ -657,6 +665,9 @@ function BucketViewPage() {
 
             if (selectedFilesToUpload.length === 0) return;
 
+            // Open dialog first to establish event listener before upload starts
+            setBulkUploadDialogOpen(true);
+
             try {
                 const response = await uploadObjectsBulk({
                     bucketName,
@@ -666,9 +677,10 @@ function BucketViewPage() {
                 });
 
                 setCurrentBulkUploadId(response.bulkUploadId);
-                setBulkUploadDialogOpen(true);
             } catch (error) {
                 console.error('Failed to start bulk upload:', error);
+                // Close dialog on error
+                setBulkUploadDialogOpen(false);
             }
         },
         [bucketName, connectionId, selectedFilesToUpload],
@@ -698,6 +710,9 @@ function BucketViewPage() {
         async (options: FolderUploadOptions) => {
             setFolderUploadOptionsOpen(false);
 
+            // Open dialog first to establish event listener before upload starts
+            setFolderUploadDialogOpen(true);
+
             try {
                 const response = await uploadFolder({
                     bucketName,
@@ -710,9 +725,10 @@ function BucketViewPage() {
                 });
 
                 setCurrentFolderUploadId(response.folderUploadId);
-                setFolderUploadDialogOpen(true);
             } catch (error) {
                 console.error('Failed to start folder upload:', error);
+                // Close dialog on error
+                setFolderUploadDialogOpen(false);
             }
         },
         [bucketName, connectionId, prefix],
@@ -1462,6 +1478,9 @@ function BucketViewPage() {
 
             if (filePaths.length === 1) {
                 // Single file - use the simple upload flow
+                // Open dialog first to establish event listener before upload starts
+                setUploadDialogOpen(true);
+
                 try {
                     const response = await uploadObject({
                         bucketName,
@@ -1471,9 +1490,10 @@ function BucketViewPage() {
                     });
 
                     setCurrentUploadId(response.uploadId);
-                    setUploadDialogOpen(true);
                 } catch (error) {
                     console.error('Failed to start upload:', error);
+                    // Close dialog on error
+                    setUploadDialogOpen(false);
                 }
             } else {
                 // Multiple files - prepare for bulk upload

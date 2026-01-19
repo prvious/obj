@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import {
     ArrowUpFromLine,
     ArrowDownToLine,
@@ -25,25 +25,9 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 import type { TransferItem, TransferStatus, TransferFilter } from '@/types/transfer-manager';
-import {
-    uploadProgressToTransferItem,
-    bulkUploadProgressToTransferItem,
-    folderUploadProgressToTransferItem,
-    downloadProgressToTransferItem,
-    bulkDownloadProgressToTransferItem,
-    queueItemToTransferItem,
-    uploadQueueItemToTransferItem,
-    filterTransferItems,
-    getTransferStatusText,
-    getTransferStatusColor,
-    formatFileSize,
-} from '@/types/transfer-manager';
+import { filterTransferItems, getTransferStatusText, getTransferStatusColor, formatFileSize } from '@/types/transfer-manager';
 
-import { onUploadProgress, onBulkUploadProgress, onFolderUploadProgress } from '@/types/upload';
-import { onDownloadProgress, onBulkDownloadProgress } from '@/types/download';
 import {
-    onDownloadQueueUpdate,
-    getDownloadQueueState,
     pauseQueueDownload,
     resumeQueueDownload,
     cancelQueueDownload,
@@ -55,8 +39,6 @@ import {
     resumeAllDownloads,
 } from '@/types/download-queue';
 import {
-    onUploadQueueUpdate,
-    getUploadQueueState,
     pauseQueueUpload,
     resumeQueueUpload,
     cancelQueueUpload,
@@ -67,6 +49,7 @@ import {
     pauseAllUploads,
     resumeAllUploads,
 } from '@/types/upload-queue';
+import { useTransferStore } from '@/hooks/use-transfer-store';
 
 interface TransferManagerSheetProps {
     isOpen: boolean;
@@ -74,122 +57,12 @@ interface TransferManagerSheetProps {
 }
 
 export function TransferManagerSheet({ isOpen, onOpenChange }: TransferManagerSheetProps) {
-    const [transfers, setTransfers] = useState<Map<string, TransferItem>>(new Map());
+    // Use the global transfer store - state is maintained even when sheet is closed
+    const { transfers, isInitialized, clearCompletedNonQueue, clearFailedNonQueue } = useTransferStore();
     const [filter, setFilter] = useState<TransferFilter>('all');
-    const [isLoading, setIsLoading] = useState(false);
 
-    // Subscribe to all transfer events
-    useEffect(() => {
-        if (!isOpen) return;
-
-        const unlisteners: Array<() => void> = [];
-
-        const setup = async () => {
-            setIsLoading(true);
-            try {
-                // Get initial download queue state
-                const downloadQueueState = await getDownloadQueueState();
-                const initialTransfers = new Map<string, TransferItem>();
-                downloadQueueState.items.forEach((item) => {
-                    initialTransfers.set(item.id, queueItemToTransferItem(item));
-                });
-
-                // Get initial upload queue state
-                const uploadQueueState = await getUploadQueueState();
-                uploadQueueState.items.forEach((item) => {
-                    initialTransfers.set(item.id, uploadQueueItemToTransferItem(item));
-                });
-
-                setTransfers(initialTransfers);
-
-                // Subscribe to upload progress
-                const unlistenUpload = await onUploadProgress((progress) => {
-                    setTransfers((prev) => {
-                        const newMap = new Map(prev);
-                        newMap.set(progress.uploadId, uploadProgressToTransferItem(progress));
-                        return newMap;
-                    });
-                });
-                unlisteners.push(unlistenUpload);
-
-                // Subscribe to bulk upload progress
-                const unlistenBulkUpload = await onBulkUploadProgress((progress) => {
-                    setTransfers((prev) => {
-                        const newMap = new Map(prev);
-                        newMap.set(progress.bulkUploadId, bulkUploadProgressToTransferItem(progress));
-                        return newMap;
-                    });
-                });
-                unlisteners.push(unlistenBulkUpload);
-
-                // Subscribe to folder upload progress
-                const unlistenFolderUpload = await onFolderUploadProgress((progress) => {
-                    setTransfers((prev) => {
-                        const newMap = new Map(prev);
-                        newMap.set(progress.folderUploadId, folderUploadProgressToTransferItem(progress));
-                        return newMap;
-                    });
-                });
-                unlisteners.push(unlistenFolderUpload);
-
-                // Subscribe to download progress
-                const unlistenDownload = await onDownloadProgress((progress) => {
-                    setTransfers((prev) => {
-                        const newMap = new Map(prev);
-                        newMap.set(progress.downloadId, downloadProgressToTransferItem(progress));
-                        return newMap;
-                    });
-                });
-                unlisteners.push(unlistenDownload);
-
-                // Subscribe to bulk download progress
-                const unlistenBulkDownload = await onBulkDownloadProgress((progress) => {
-                    setTransfers((prev) => {
-                        const newMap = new Map(prev);
-                        newMap.set(progress.bulkDownloadId, bulkDownloadProgressToTransferItem(progress));
-                        return newMap;
-                    });
-                });
-                unlisteners.push(unlistenBulkDownload);
-
-                // Subscribe to download queue updates
-                const unlistenDownloadQueue = await onDownloadQueueUpdate((state) => {
-                    setTransfers((prev) => {
-                        const newMap = new Map(prev);
-                        // Update download queue items
-                        state.items.forEach((item) => {
-                            newMap.set(item.id, queueItemToTransferItem(item));
-                        });
-                        return newMap;
-                    });
-                });
-                unlisteners.push(unlistenDownloadQueue);
-
-                // Subscribe to upload queue updates
-                const unlistenUploadQueue = await onUploadQueueUpdate((state) => {
-                    setTransfers((prev) => {
-                        const newMap = new Map(prev);
-                        // Update upload queue items
-                        state.items.forEach((item) => {
-                            newMap.set(item.id, uploadQueueItemToTransferItem(item));
-                        });
-                        return newMap;
-                    });
-                });
-                unlisteners.push(unlistenUploadQueue);
-            } catch (error) {
-                console.error('Failed to setup transfer manager:', error);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-
-        setup();
-
-        return () => {
-            unlisteners.forEach((unlisten) => unlisten());
-        };
-    }, [isOpen]);
+    // isLoading is based on whether the global store is initialized
+    const isLoading = !isInitialized;
 
     // Compute transfer items list
     const transferItems = useMemo(() => {
@@ -227,58 +100,34 @@ export function TransferManagerSheet({ isOpen, onOpenChange }: TransferManagerSh
         try {
             // Clear completed from both download and upload queues
             await Promise.all([clearCompletedDownloads(), clearCompletedUploads()]);
-            // Clear completed from local state (for non-queue items)
-            setTransfers((prev) => {
-                const newMap = new Map(prev);
-                newMap.forEach((item, key) => {
-                    if (item.status === 'completed' && item.operationType !== 'queue') {
-                        newMap.delete(key);
-                    }
-                });
-                return newMap;
-            });
+            // Clear completed from global store (for non-queue items)
+            clearCompletedNonQueue();
         } catch (error) {
             console.error('Failed to clear completed:', error);
         }
-    }, []);
+    }, [clearCompletedNonQueue]);
 
     const handleClearFailed = useCallback(async () => {
         try {
             // Clear failed from both download and upload queues
             await Promise.all([clearFailedDownloads(), clearFailedUploads()]);
-            // Clear failed from local state (for non-queue items)
-            setTransfers((prev) => {
-                const newMap = new Map(prev);
-                newMap.forEach((item, key) => {
-                    if ((item.status === 'failed' || item.status === 'cancelled') && item.operationType !== 'queue') {
-                        newMap.delete(key);
-                    }
-                });
-                return newMap;
-            });
+            // Clear failed from global store (for non-queue items)
+            clearFailedNonQueue();
         } catch (error) {
             console.error('Failed to clear failed:', error);
         }
-    }, []);
+    }, [clearFailedNonQueue]);
 
     const handleClearAll = useCallback(async () => {
         try {
             await Promise.all([clearCompletedDownloads(), clearFailedDownloads(), clearCompletedUploads(), clearFailedUploads()]);
-            setTransfers((prev) => {
-                const newMap = new Map(prev);
-                newMap.forEach((item, key) => {
-                    if (item.status === 'completed' || item.status === 'failed' || item.status === 'cancelled') {
-                        if (item.operationType !== 'queue') {
-                            newMap.delete(key);
-                        }
-                    }
-                });
-                return newMap;
-            });
+            // Clear from global store (for non-queue items)
+            clearCompletedNonQueue();
+            clearFailedNonQueue();
         } catch (error) {
             console.error('Failed to clear all:', error);
         }
-    }, []);
+    }, [clearCompletedNonQueue, clearFailedNonQueue]);
 
     const handlePauseAll = useCallback(async () => {
         try {
@@ -402,7 +251,7 @@ export function TransferManagerSheet({ isOpen, onOpenChange }: TransferManagerSh
                             </Button>
                         )}
                         <DropdownMenu>
-                            <DropdownMenuTrigger className='inline-flex h-8 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-input bg-background px-3 text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50'>
+                            <DropdownMenuTrigger className='inline-flex h-8 items-center justify-center gap-2 rounded-md border border-input bg-background px-3 text-sm font-medium whitespace-nowrap ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50'>
                                 <Trash2 className='mr-1 size-3' />
                                 Clear
                             </DropdownMenuTrigger>

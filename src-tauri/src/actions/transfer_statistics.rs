@@ -229,9 +229,8 @@ async fn load_statistics_from_storage<R: Runtime>(
         .get("transfer_statistics")
         .ok_or_else(|| AppError::InternalError("No statistics found in store".to_string()))?;
 
-    let stats: PersistedStatistics = serde_json::from_value(stats_json.clone()).map_err(|e| {
-        AppError::InternalError(format!("Failed to deserialize statistics: {}", e))
-    })?;
+    let stats: PersistedStatistics = serde_json::from_value(stats_json.clone())
+        .map_err(|e| AppError::InternalError(format!("Failed to deserialize statistics: {}", e)))?;
 
     Ok(stats)
 }

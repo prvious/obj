@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { X, Upload, CheckCircle2, XCircle } from 'lucide-react';
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -18,17 +18,44 @@ export function UploadProgressDialog({ isOpen, onClose, uploadId }: UploadProgre
     const [progress, setProgress] = useState<UploadProgress | null>(null);
     const [isCancelling, setIsCancelling] = useState(false);
 
-    // Subscribe to upload progress events
+    // Use refs to track the latest uploadId and buffered progress
+    // This solves the race condition where events arrive before uploadId is set
+    const uploadIdRef = useRef<string | null>(null);
+    const bufferedProgressRef = useRef<Map<string, UploadProgress>>(new Map());
+
+    // Keep uploadIdRef in sync with prop
     useEffect(() => {
-        if (!isOpen || !uploadId) return;
+        uploadIdRef.current = uploadId;
+
+        // If we have buffered progress for this uploadId, use it immediately
+        if (uploadId && bufferedProgressRef.current.has(uploadId)) {
+            setProgress(bufferedProgressRef.current.get(uploadId)!);
+            bufferedProgressRef.current.delete(uploadId);
+        }
+    }, [uploadId]);
+
+    // Subscribe to upload progress events when dialog opens
+    // We subscribe even before uploadId is set to capture early events
+    useEffect(() => {
+        if (!isOpen) return;
 
         let unlisten: (() => void) | null = null;
+        // Capture the ref value for use in cleanup
+        const buffer = bufferedProgressRef.current;
 
         const setup = async () => {
             unlisten = await onUploadProgress((progressUpdate) => {
-                if (progressUpdate.uploadId === uploadId) {
+                const currentUploadId = uploadIdRef.current;
+
+                if (currentUploadId && progressUpdate.uploadId === currentUploadId) {
+                    // We have the uploadId and it matches - update progress
                     setProgress(progressUpdate);
+                } else if (!currentUploadId) {
+                    // uploadId not set yet - buffer this progress update
+                    // We'll check it when uploadId becomes available
+                    buffer.set(progressUpdate.uploadId, progressUpdate);
                 }
+                // If uploadId is set but doesn't match, ignore this event
             });
         };
 
@@ -38,8 +65,10 @@ export function UploadProgressDialog({ isOpen, onClose, uploadId }: UploadProgre
             if (unlisten) {
                 unlisten();
             }
+            // Clear buffer when dialog closes
+            buffer.clear();
         };
-    }, [isOpen, uploadId]);
+    }, [isOpen]);
 
     // Reset state when dialog closes
     useEffect(() => {

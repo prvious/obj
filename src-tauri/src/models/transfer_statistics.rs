@@ -163,8 +163,7 @@ impl AggregateStatistics {
 
         // Success rate
         if total_transfers > 0 {
-            self.success_rate =
-                (self.successful_transfers as f64 / total_transfers as f64) * 100.0;
+            self.success_rate = (self.successful_transfers as f64 / total_transfers as f64) * 100.0;
         }
 
         // Average transfer time
@@ -537,8 +536,7 @@ impl TransferStatisticsManager {
         if elapsed_ms >= 1000 {
             let elapsed_sec = elapsed_ms as f64 / 1000.0;
 
-            self.session.current_upload_speed =
-                self.accumulated_upload_bytes as f64 / elapsed_sec;
+            self.session.current_upload_speed = self.accumulated_upload_bytes as f64 / elapsed_sec;
             self.session.current_download_speed =
                 self.accumulated_download_bytes as f64 / elapsed_sec;
 

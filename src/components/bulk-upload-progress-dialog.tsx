@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { X, Upload, CheckCircle2, XCircle, AlertTriangle } from 'lucide-react';
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -18,17 +18,44 @@ export function BulkUploadProgressDialog({ isOpen, onClose, bulkUploadId }: Bulk
     const [progress, setProgress] = useState<BulkUploadProgress | null>(null);
     const [isCancelling, setIsCancelling] = useState(false);
 
-    // Subscribe to bulk upload progress events
+    // Use refs to track the latest bulkUploadId and buffered progress
+    // This solves the race condition where events arrive before bulkUploadId is set
+    const bulkUploadIdRef = useRef<string | null>(null);
+    const bufferedProgressRef = useRef<Map<string, BulkUploadProgress>>(new Map());
+
+    // Keep bulkUploadIdRef in sync with prop
     useEffect(() => {
-        if (!isOpen || !bulkUploadId) return;
+        bulkUploadIdRef.current = bulkUploadId;
+
+        // If we have buffered progress for this bulkUploadId, use it immediately
+        if (bulkUploadId && bufferedProgressRef.current.has(bulkUploadId)) {
+            setProgress(bufferedProgressRef.current.get(bulkUploadId)!);
+            bufferedProgressRef.current.delete(bulkUploadId);
+        }
+    }, [bulkUploadId]);
+
+    // Subscribe to bulk upload progress events when dialog opens
+    // We subscribe even before bulkUploadId is set to capture early events
+    useEffect(() => {
+        if (!isOpen) return;
 
         let unlisten: (() => void) | null = null;
+        // Capture the ref value for use in cleanup
+        const buffer = bufferedProgressRef.current;
 
         const setup = async () => {
             unlisten = await onBulkUploadProgress((progressUpdate) => {
-                if (progressUpdate.bulkUploadId === bulkUploadId) {
+                const currentBulkUploadId = bulkUploadIdRef.current;
+
+                if (currentBulkUploadId && progressUpdate.bulkUploadId === currentBulkUploadId) {
+                    // We have the bulkUploadId and it matches - update progress
                     setProgress(progressUpdate);
+                } else if (!currentBulkUploadId) {
+                    // bulkUploadId not set yet - buffer this progress update
+                    // We'll check it when bulkUploadId becomes available
+                    buffer.set(progressUpdate.bulkUploadId, progressUpdate);
                 }
+                // If bulkUploadId is set but doesn't match, ignore this event
             });
         };
 
@@ -38,8 +65,10 @@ export function BulkUploadProgressDialog({ isOpen, onClose, bulkUploadId }: Bulk
             if (unlisten) {
                 unlisten();
             }
+            // Clear buffer when dialog closes
+            buffer.clear();
         };
-    }, [isOpen, bulkUploadId]);
+    }, [isOpen]);
 
     // Reset state when dialog closes
     useEffect(() => {

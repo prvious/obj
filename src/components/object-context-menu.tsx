@@ -357,9 +357,17 @@ export function ObjectContextMenu({
     };
 
     // Helper to render trigger with child element
+    // For table rows, we need to avoid wrapping the <tr> element directly
     const renderTrigger = (triggerProps: TriggerProps): ReactElement => {
         if (isValidElement(children)) {
-            return cloneElement(children, triggerProps as Record<string, unknown>);
+            // Clone the child and merge the context menu props
+            // This passes the onContextMenu handler to the child without wrapping it
+            const childProps = children.props as { className?: string };
+            const mergedProps = {
+                ...triggerProps,
+                className: `${childProps.className || ''} ${triggerProps.className || ''}`.trim(),
+            };
+            return cloneElement(children, mergedProps as Record<string, unknown>);
         }
         return <span {...triggerProps}>{children}</span>;
     };

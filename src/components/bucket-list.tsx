@@ -312,7 +312,7 @@ export function BucketList({ buckets, loading = false, error = null, connectionI
                                     <TableCell className='text-right'>
                                         <DropdownMenu>
                                             <DropdownMenuTrigger
-                                                className='inline-flex h-8 w-8 items-center justify-center rounded-md p-0 text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50'
+                                                className='inline-flex h-8 w-8 items-center justify-center rounded-md p-0 text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50'
                                                 onClick={(e) => e.stopPropagation()}
                                             >
                                                 <span className='sr-only'>Open menu</span>
@@ -384,7 +384,7 @@ export function BucketList({ buckets, loading = false, error = null, connectionI
                                         </div>
                                         <DropdownMenu>
                                             <DropdownMenuTrigger
-                                                className='-mt-2 -mr-2 inline-flex size-8 items-center justify-center rounded-md p-0 text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50'
+                                                className='-mt-2 -mr-2 inline-flex size-8 items-center justify-center rounded-md p-0 text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50'
                                                 onClick={(e) => e.stopPropagation()}
                                             >
                                                 <span className='sr-only'>Open menu</span>

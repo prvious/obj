@@ -184,7 +184,7 @@ export function DownloadQueueSheet({ isOpen, onOpenChange }: DownloadQueueSheetP
                             </Button>
                         )}
                         <DropdownMenu>
-                            <DropdownMenuTrigger className='inline-flex h-8 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-input bg-background px-3 text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50'>
+                            <DropdownMenuTrigger className='inline-flex h-8 items-center justify-center gap-2 rounded-md border border-input bg-background px-3 text-sm font-medium whitespace-nowrap ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50'>
                                 <Settings className='mr-1 size-3' />
                                 Actions
                             </DropdownMenuTrigger>
@@ -428,7 +428,7 @@ function DownloadQueueItemCard({ item }: DownloadQueueItemCardProps) {
                 {(item.status === 'queued' || isPaused) && (
                     <DropdownMenu>
                         <DropdownMenuTrigger
-                            className='inline-flex h-7 w-7 items-center justify-center rounded-md p-0 text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50'
+                            className='inline-flex h-7 w-7 items-center justify-center rounded-md p-0 text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50'
                             title='Change priority'
                         >
                             {item.priority === 'high' ? (

@@ -8,6 +8,7 @@ pub mod client;
 pub mod download;
 pub mod download_queue;
 pub mod operations;
+pub mod progress_stream;
 pub mod throttle;
 pub mod upload;
 pub mod upload_queue;

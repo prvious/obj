@@ -22,6 +22,7 @@ use tokio::sync::Semaphore;
 
 use crate::errors::{s3_error_mapping, AppError};
 use crate::models::bucket::validation;
+use crate::s3::progress_stream::{create_multipart_progress_stream, create_progress_stream};
 use crate::s3::throttle::{BytesPerSecond, TransferThrottle, BANDWIDTH_MANAGER};
 
 /// Threshold for using multipart upload (100 MB)
@@ -453,11 +454,64 @@ async fn upload_simple<R: tauri::Runtime>(
         ));
     }
 
-    // Create ByteStream from buffer
-    let body = ByteStream::from(buffer);
+    // Create progress-tracking ByteStream for smoother progress updates during S3 upload
+    // Progress during the upload phase goes from 50% to 100%
+    let (progress_sender, mut progress_receiver) = tokio::sync::mpsc::unbounded_channel();
+    let body = create_progress_stream(buffer, progress_sender, total_bytes, total_bytes / 2);
+
+    // Spawn a task to handle progress updates from the stream
+    let upload_id_for_progress = upload_id.to_string();
+    let file_name_for_progress = file_name.to_string();
+    let object_key_for_progress = object_key.to_string();
+    let app_handle_for_progress = app_handle.clone();
+    let progress_start_time = std::time::Instant::now();
+
+    let progress_task = tokio::spawn(async move {
+        while let Some(stream_progress) = progress_receiver.recv().await {
+            // Calculate percentage: file reading is 50%, S3 upload is the remaining 50%
+            // stream_progress.bytes_streamed includes base_bytes (total_bytes/2)
+            let percentage = if stream_progress.total_bytes > 0 {
+                // Map the streamed bytes to 50-100% range
+                let upload_portion = stream_progress
+                    .bytes_streamed
+                    .saturating_sub(total_bytes / 2);
+                50.0 + (upload_portion as f64 / (total_bytes / 2) as f64) * 50.0
+            } else {
+                100.0
+            };
+
+            let elapsed_secs = progress_start_time.elapsed().as_secs_f64();
+            let bytes_per_second = if elapsed_secs > 0.0 {
+                stream_progress.bytes_streamed as f64 / elapsed_secs
+            } else {
+                0.0
+            };
+
+            let remaining_bytes = total_bytes.saturating_sub(stream_progress.bytes_streamed);
+            let eta_seconds = if bytes_per_second > 0.0 {
+                (remaining_bytes as f64 / bytes_per_second) as u64
+            } else {
+                0
+            };
+
+            let progress = UploadProgress {
+                upload_id: upload_id_for_progress.clone(),
+                file_name: file_name_for_progress.clone(),
+                object_key: object_key_for_progress.clone(),
+                uploaded_bytes: stream_progress.bytes_streamed,
+                total_bytes,
+                percentage: percentage.min(99.9), // Cap at 99.9 until truly complete
+                speed: format_speed(bytes_per_second),
+                eta: format_eta(eta_seconds),
+                status: "uploading".to_string(),
+                error_message: None,
+            };
+            let _ = app_handle_for_progress.emit("upload-progress", &progress);
+        }
+    });
 
     // Upload to S3 using PutObject
-    client
+    let upload_result = client
         .put_object()
         .bucket(&input.bucket_name)
         .key(object_key)
@@ -472,7 +526,13 @@ async fn upload_simple<R: tauri::Runtime>(
                 return s3_error_mapping::map_s3_error_code(code, message);
             }
             s3_error_mapping::map_network_error(&err_string)
-        })?;
+        });
+
+    // Wait for the progress task to finish (channel will close when body is dropped)
+    let _ = progress_task.await;
+
+    // Handle upload result
+    upload_result?;
 
     // Emit completion event
     let completion_progress = UploadProgress {
@@ -561,6 +621,57 @@ async fn upload_multipart<R: tauri::Runtime>(
         tokio::sync::Mutex::new(Vec::with_capacity(num_parts as usize)),
     );
 
+    // Create a channel for progress updates from all parts
+    let (progress_sender, mut progress_receiver) =
+        tokio::sync::mpsc::unbounded_channel::<crate::s3::progress_stream::StreamProgress>();
+
+    // Spawn a task to handle progress updates from all parts
+    let upload_id_for_progress = upload_id.to_string();
+    let file_name_for_progress = file_name.to_string();
+    let object_key_for_progress = object_key.to_string();
+    let app_handle_for_progress = app_handle.clone();
+    let start_time_for_progress = start_time;
+
+    let progress_task = tokio::spawn(async move {
+        while let Some(stream_progress) = progress_receiver.recv().await {
+            let current_uploaded = stream_progress.bytes_streamed;
+
+            let elapsed_secs = start_time_for_progress.elapsed().as_secs_f64();
+            let bytes_per_second = if elapsed_secs > 0.0 {
+                current_uploaded as f64 / elapsed_secs
+            } else {
+                0.0
+            };
+
+            let remaining_bytes = total_bytes.saturating_sub(current_uploaded);
+            let eta_seconds = if bytes_per_second > 0.0 {
+                (remaining_bytes as f64 / bytes_per_second) as u64
+            } else {
+                0
+            };
+
+            let percentage = if total_bytes > 0 {
+                (current_uploaded as f64 / total_bytes as f64) * 100.0
+            } else {
+                100.0
+            };
+
+            let progress = UploadProgress {
+                upload_id: upload_id_for_progress.clone(),
+                file_name: file_name_for_progress.clone(),
+                object_key: object_key_for_progress.clone(),
+                uploaded_bytes: current_uploaded,
+                total_bytes,
+                percentage: percentage.min(99.9), // Cap at 99.9 until truly complete
+                speed: format_speed(bytes_per_second),
+                eta: format_eta(eta_seconds),
+                status: "uploading".to_string(),
+                error_message: None,
+            };
+            let _ = app_handle_for_progress.emit("upload-progress", &progress);
+        }
+    });
+
     // Upload parts in parallel
     let mut handles = Vec::new();
 
@@ -574,10 +685,8 @@ async fn upload_multipart<R: tauri::Runtime>(
         let completed_parts_clone = completed_parts.clone();
         let file_path_clone = file_path.clone();
         let cancel_token_clone = cancel_token.clone();
-        let app_handle_clone = app_handle.clone();
-        let upload_id_clone = upload_id.to_string();
-        let file_name_clone = file_name.to_string();
         let throttle_clone = throttle.clone();
+        let progress_sender_clone = progress_sender.clone();
 
         let handle = tokio::spawn(async move {
             // Acquire semaphore permit
@@ -621,14 +730,22 @@ async fn upload_multipart<R: tauri::Runtime>(
                 throttle.wait_for_bandwidth(part_size).await;
             }
 
-            // Upload the part
+            // Create progress-tracking ByteStream for smoother progress updates
+            let body = create_multipart_progress_stream(
+                part_data,
+                uploaded_bytes_clone.clone(),
+                progress_sender_clone,
+                total_bytes,
+            );
+
+            // Upload the part with progress tracking
             let upload_part_result = client
                 .upload_part()
                 .bucket(&bucket_name)
                 .key(&object_key_clone)
                 .upload_id(&s3_upload_id_clone)
                 .part_number(part_number)
-                .body(ByteStream::from(part_data))
+                .body(body)
                 .send()
                 .await
                 .map_err(|err| {
@@ -651,45 +768,6 @@ async fn upload_multipart<R: tauri::Runtime>(
                     )
                 })?
                 .to_string();
-
-            // Update progress
-            let prev_uploaded = uploaded_bytes_clone.fetch_add(part_size, Ordering::SeqCst);
-            let current_uploaded = prev_uploaded + part_size;
-
-            // Emit progress event
-            let elapsed_secs = start_time.elapsed().as_secs_f64();
-            let bytes_per_second = if elapsed_secs > 0.0 {
-                current_uploaded as f64 / elapsed_secs
-            } else {
-                0.0
-            };
-
-            let remaining_bytes = total_bytes.saturating_sub(current_uploaded);
-            let eta_seconds = if bytes_per_second > 0.0 {
-                (remaining_bytes as f64 / bytes_per_second) as u64
-            } else {
-                0
-            };
-
-            let percentage = if total_bytes > 0 {
-                (current_uploaded as f64 / total_bytes as f64) * 100.0
-            } else {
-                100.0
-            };
-
-            let progress = UploadProgress {
-                upload_id: upload_id_clone,
-                file_name: file_name_clone,
-                object_key: object_key_clone.clone(),
-                uploaded_bytes: current_uploaded,
-                total_bytes,
-                percentage,
-                speed: format_speed(bytes_per_second),
-                eta: format_eta(eta_seconds),
-                status: "uploading".to_string(),
-                error_message: None,
-            };
-            let _ = app_handle_clone.emit("upload-progress", &progress);
 
             // Store completed part
             let completed_part = CompletedPart::builder()
@@ -726,6 +804,11 @@ async fn upload_multipart<R: tauri::Runtime>(
             }
         }
     }
+
+    // Drop the progress sender to signal the progress task to finish
+    drop(progress_sender);
+    // Wait for progress task to complete
+    let _ = progress_task.await;
 
     // Check for cancellation or error
     if *cancel_token.borrow() || upload_error.is_some() {
