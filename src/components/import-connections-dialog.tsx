@@ -271,9 +271,9 @@ export function ImportConnectionsDialog({ open, onOpenChange, onImportComplete }
                                     <p className='text-lg font-bold text-yellow-600'>{importResult.skipped}</p>
                                     <p className='text-xs text-yellow-600'>Skipped</p>
                                 </div>
-                                <div className='rounded-md border bg-red-50 p-2 text-center dark:bg-red-950'>
-                                    <p className='text-lg font-bold text-red-600'>{importResult.failed}</p>
-                                    <p className='text-xs text-red-600'>Failed</p>
+                                <div className='rounded-md border border-destructive/50 bg-destructive/10 p-2 text-center'>
+                                    <p className='text-lg font-bold text-destructive'>{importResult.failed}</p>
+                                    <p className='text-xs text-destructive'>Failed</p>
                                 </div>
                             </div>
 
@@ -287,11 +287,13 @@ export function ImportConnectionsDialog({ open, onOpenChange, onImportComplete }
                                                 {result.success ? (
                                                     <CheckCircle2 className='size-3.5 text-green-600' />
                                                 ) : (
-                                                    <AlertCircle className='size-3.5 text-red-600' />
+                                                    <div className='flex size-5 items-center justify-center rounded-full bg-destructive/10'>
+                                                        <AlertCircle className='size-3 text-destructive' />
+                                                    </div>
                                                 )}
                                                 <span className='flex-1 truncate'>{result.name}</span>
                                                 {result.action && <span className='text-xs text-muted-foreground'>{result.action}</span>}
-                                                {result.error && <span className='text-xs text-red-600'>{result.error}</span>}
+                                                {result.error && <span className='text-xs text-destructive'>{result.error}</span>}
                                             </div>
                                         ))}
                                     </div>

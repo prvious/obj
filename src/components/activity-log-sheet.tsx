@@ -85,7 +85,11 @@ function getStatusIcon(status: ActivityLogEntry['status']) {
         case 'success':
             return <CheckCircle2 className='h-4 w-4 text-green-600 dark:text-green-400' />;
         case 'failed':
-            return <XCircle className='h-4 w-4 text-red-600 dark:text-red-400' />;
+            return (
+                <div className='flex size-6 items-center justify-center rounded-full bg-destructive/10'>
+                    <XCircle className='h-4 w-4 text-destructive' />
+                </div>
+            );
         case 'cancelled':
             return <AlertCircle className='h-4 w-4 text-gray-500' />;
         case 'inProgress':
@@ -163,9 +167,9 @@ function ActivityLogEntryItem({ entry }: { entry: ActivityLogEntry }) {
                         </div>
                     )}
                     {entry.errorMessage && (
-                        <div className='rounded bg-red-100 p-2 text-red-700 dark:bg-red-900/30 dark:text-red-300'>
+                        <div className='rounded-md border border-destructive/50 bg-destructive/10 p-2 text-destructive'>
                             <p className='font-medium'>Error{entry.errorCode && ` (${entry.errorCode})`}</p>
-                            <p className='text-xs'>{entry.errorMessage}</p>
+                            <p className='text-xs text-destructive/80'>{entry.errorMessage}</p>
                         </div>
                     )}
                 </div>
@@ -199,7 +203,7 @@ function StatsOverview({ stats }: { stats: ActivityLogStats | null }) {
                 <p className='text-xs text-muted-foreground'>Successful</p>
             </div>
             <div className='text-center'>
-                <p className='text-lg font-semibold text-red-600 dark:text-red-400'>{stats.failedCount}</p>
+                <p className='text-lg font-semibold text-destructive'>{stats.failedCount}</p>
                 <p className='text-xs text-muted-foreground'>Failed</p>
             </div>
             <div className='text-center'>
