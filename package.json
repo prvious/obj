@@ -11,6 +11,7 @@
         "test": "vitest",
         "format": "oxfmt",
         "format:check": "oxfmt --check",
+        "types": "tsc --noEmit",
         "lint": "oxlint",
         "lint:fix": "oxlint --fix",
         "test:ui": "vitest --ui",

@@ -4,11 +4,23 @@
     "jsxSingleQuote": true,
     "printWidth": 160,
     "experimentalTailwindcss": {
-        "functions": ["clsx", "cn", "cva", "tw"],
+        "functions": [
+            "clsx",
+            "cn",
+            "cva",
+            "tw"
+        ],
         "stylesheet": "./src/app.css"
     },
     "useTabs": false,
     "tabWidth": 4,
     "experimentalSortPackageJson": true,
-    "ignorePatterns": ["src/components/ui/**", "vendor", "node_modules", ".automaker/**", "dist/"]
+    "ignorePatterns": [
+        "src/components/ui/**",
+        "src/components/ui/",
+        "vendor",
+        "node_modules",
+        ".automaker/**",
+        "dist/"
+    ]
 }

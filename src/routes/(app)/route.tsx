@@ -46,9 +46,6 @@ function AppBreadcrumb() {
     );
 }
 
-// Debounce delay for scroll position saves (ms)
-const SCROLL_SAVE_DEBOUNCE = 150;
-
 function AppLayout() {
     const [isTransferManagerOpen, setIsTransferManagerOpen] = useState(false);
     const [isTransferStatisticsOpen, setIsTransferStatisticsOpen] = useState(false);

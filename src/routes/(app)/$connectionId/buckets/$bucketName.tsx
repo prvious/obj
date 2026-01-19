@@ -71,6 +71,7 @@ import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useKeyboardShortcuts, getModKey, type KeyboardShortcut } from '@/hooks';
 import { validateConnection } from '@/lib/route-guards';
+import { saveNavigationState, saveBucketViewPreferences, getBucketViewPreferences, type NavigationState, type BucketSortState } from '@/lib/store';
 import { downloadObject, downloadObjectsBulk, downloadFolder } from '@/types/download';
 import { uploadObject, uploadObjectsBulk, uploadFolder, type FileToUpload } from '@/types/upload';
 import type { ListObjectsInput, ListObjectsResponse, S3ObjectInfo, DeleteObjectsInput, DeleteObjectsResponse } from '@/types/object';
@@ -1821,17 +1822,13 @@ function BucketViewPage() {
                                                 <TableCell className='text-muted-foreground'>{item.storageClass}</TableCell>
                                                 <TableCell className='text-right'>
                                                     <DropdownMenu>
-                                                        <DropdownMenuTrigger className='h-8 w-8 p-0'>
-                                                            <Button
-                                                                variant='ghost'
-                                                                size='icon'
-                                                                className='h-8 w-8 p-0'
-                                                                onClick={(e) => e.stopPropagation()}
-                                                                data-testid={`actions-btn-${item.displayName}`}
-                                                            >
-                                                                <span className='sr-only'>Open menu</span>
-                                                                <MoreHorizontal className='size-4' />
-                                                            </Button>
+                                                        <DropdownMenuTrigger
+                                                            className='inline-flex h-8 w-8 items-center justify-center rounded-md p-0 text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50'
+                                                            onClick={(e) => e.stopPropagation()}
+                                                            data-testid={`actions-btn-${item.displayName}`}
+                                                        >
+                                                            <span className='sr-only'>Open menu</span>
+                                                            <MoreHorizontal className='size-4' />
                                                         </DropdownMenuTrigger>
                                                         <DropdownMenuContent align='end' onClick={(e) => e.stopPropagation()}>
                                                             {item.type === 'folder' ? (

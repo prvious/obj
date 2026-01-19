@@ -295,43 +295,40 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     <SidebarMenu>
                         <SidebarMenuItem>
                             <DropdownMenu>
-                                <DropdownMenuTrigger className='w-full'>
-                                    <Button
-                                        variant='outline'
-                                        className='flex h-12 w-full items-center gap-2 overflow-hidden rounded-md px-2 text-left text-sm ring-sidebar-ring transition-[width,height,padding] outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground'
-                                    >
-                                        <div className='flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary/10'>
-                                            {getProviderLogo(connection.provider) ? (
-                                                <img
-                                                    src={getProviderLogo(connection.provider)}
-                                                    alt={PROVIDER_CONFIG[connection.provider]?.label || connection.provider}
-                                                    className='size-5 object-contain'
-                                                />
-                                            ) : (
-                                                <HardDrive className='size-4' />
+                                <DropdownMenuTrigger
+                                    className='flex h-12 w-full items-center gap-2 overflow-hidden rounded-md border border-input px-2 text-left text-sm ring-sidebar-ring transition-[width,height,padding] outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground'
+                                >
+                                    <div className='flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary/10'>
+                                        {getProviderLogo(connection.provider) ? (
+                                            <img
+                                                src={getProviderLogo(connection.provider)}
+                                                alt={PROVIDER_CONFIG[connection.provider]?.label || connection.provider}
+                                                className='size-5 object-contain'
+                                            />
+                                        ) : (
+                                            <HardDrive className='size-4' />
+                                        )}
+                                    </div>
+                                    <div className='grid flex-1 text-left text-sm leading-tight'>
+                                        <span className='flex items-center gap-1.5 truncate font-semibold'>
+                                            {connection.name}
+                                            {connection.profile && connection.profile !== 'NONE' && (
+                                                <span
+                                                    className={cn(
+                                                        'inline-flex items-center rounded px-1 py-0.5 text-[10px] leading-none font-medium',
+                                                        getProfileInfo(connection.profile).bgColor,
+                                                        getProfileInfo(connection.profile).color,
+                                                        'border',
+                                                        getProfileInfo(connection.profile).borderColor,
+                                                    )}
+                                                >
+                                                    {getProfileInfo(connection.profile).label}
+                                                </span>
                                             )}
-                                        </div>
-                                        <div className='grid flex-1 text-left text-sm leading-tight'>
-                                            <span className='flex items-center gap-1.5 truncate font-semibold'>
-                                                {connection.name}
-                                                {connection.profile && connection.profile !== 'NONE' && (
-                                                    <span
-                                                        className={cn(
-                                                            'inline-flex items-center rounded px-1 py-0.5 text-[10px] leading-none font-medium',
-                                                            getProfileInfo(connection.profile).bgColor,
-                                                            getProfileInfo(connection.profile).color,
-                                                            'border',
-                                                            getProfileInfo(connection.profile).borderColor,
-                                                        )}
-                                                    >
-                                                        {getProfileInfo(connection.profile).label}
-                                                    </span>
-                                                )}
-                                            </span>
-                                            <span className='truncate text-xs'>{PROVIDER_CONFIG[connection.provider]?.label || connection.provider}</span>
-                                        </div>
-                                        <ChevronsUpDown className='ml-auto size-4' />
-                                    </Button>
+                                        </span>
+                                        <span className='truncate text-xs'>{PROVIDER_CONFIG[connection.provider]?.label || connection.provider}</span>
+                                    </div>
+                                    <ChevronsUpDown className='ml-auto size-4' />
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent
                                     className='w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg'
