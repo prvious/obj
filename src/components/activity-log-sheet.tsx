@@ -425,11 +425,9 @@ export function ActivityLogSheet({ isOpen, onOpenChange }: ActivityLogSheetProps
 
                             {/* Actions Menu */}
                             <DropdownMenu>
-                                <DropdownMenuTrigger>
-                                    <Button variant='outline' size='sm'>
-                                        Actions
-                                        <ChevronDown className='ml-1 h-3 w-3' />
-                                    </Button>
+                                <DropdownMenuTrigger className='inline-flex h-8 items-center justify-center gap-2 rounded-md border border-input bg-background px-3 text-sm font-medium whitespace-nowrap ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50'>
+                                    Actions
+                                    <ChevronDown className='ml-1 h-3 w-3' />
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align='end'>
                                     <DropdownMenuItem onClick={refresh}>

@@ -184,11 +184,9 @@ export function DownloadQueueSheet({ isOpen, onOpenChange }: DownloadQueueSheetP
                             </Button>
                         )}
                         <DropdownMenu>
-                            <DropdownMenuTrigger>
-                                <Button variant='outline' size='sm'>
-                                    <Settings className='mr-1 size-3' />
-                                    Actions
-                                </Button>
+                            <DropdownMenuTrigger className='inline-flex h-8 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-input bg-background px-3 text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50'>
+                                <Settings className='mr-1 size-3' />
+                                Actions
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align='end'>
                                 <DropdownMenuItem onClick={handleCancelAll} className='text-destructive'>
@@ -429,16 +427,17 @@ function DownloadQueueItemCard({ item }: DownloadQueueItemCardProps) {
                 {/* Priority dropdown */}
                 {(item.status === 'queued' || isPaused) && (
                     <DropdownMenu>
-                        <DropdownMenuTrigger>
-                            <Button variant='ghost' size='icon-sm' title='Change priority'>
-                                {item.priority === 'high' ? (
-                                    <ChevronUp className='size-4' />
-                                ) : item.priority === 'low' ? (
-                                    <ChevronDown className='size-4' />
-                                ) : (
-                                    <ChevronUp className='size-4 opacity-50' />
-                                )}
-                            </Button>
+                        <DropdownMenuTrigger
+                            className='inline-flex h-7 w-7 items-center justify-center rounded-md p-0 text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50'
+                            title='Change priority'
+                        >
+                            {item.priority === 'high' ? (
+                                <ChevronUp className='size-4' />
+                            ) : item.priority === 'low' ? (
+                                <ChevronDown className='size-4' />
+                            ) : (
+                                <ChevronUp className='size-4 opacity-50' />
+                            )}
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align='end'>
                             <DropdownMenuItem onClick={() => handleSetPriority('high')} disabled={item.priority === 'high'}>

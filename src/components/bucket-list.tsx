@@ -311,11 +311,12 @@ export function BucketList({ buckets, loading = false, error = null, connectionI
                                     <TableCell>{new Date(bucket.createdAt).toLocaleDateString()}</TableCell>
                                     <TableCell className='text-right'>
                                         <DropdownMenu>
-                                            <DropdownMenuTrigger className='h-8 w-8 p-0'>
-                                                <Button variant='ghost' size='icon' className='h-8 w-8 p-0' onClick={(e) => e.stopPropagation()}>
-                                                    <span className='sr-only'>Open menu</span>
-                                                    <MoreHorizontal className='size-4' />
-                                                </Button>
+                                            <DropdownMenuTrigger
+                                                className='inline-flex h-8 w-8 items-center justify-center rounded-md p-0 text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50'
+                                                onClick={(e) => e.stopPropagation()}
+                                            >
+                                                <span className='sr-only'>Open menu</span>
+                                                <MoreHorizontal className='size-4' />
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align='end' onClick={(e) => e.stopPropagation()}>
                                                 <DropdownMenuItem onClick={() => onBucketAction?.(bucket, 'open')}>
@@ -382,11 +383,12 @@ export function BucketList({ buckets, loading = false, error = null, connectionI
                                             </div>
                                         </div>
                                         <DropdownMenu>
-                                            <DropdownMenuTrigger className='h-8 w-8 p-0'>
-                                                <Button variant='ghost' size='icon' className='-mt-2 -mr-2 size-8' onClick={(e) => e.stopPropagation()}>
-                                                    <span className='sr-only'>Open menu</span>
-                                                    <MoreHorizontal className='size-4' />
-                                                </Button>
+                                            <DropdownMenuTrigger
+                                                className='-mt-2 -mr-2 inline-flex size-8 items-center justify-center rounded-md p-0 text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50'
+                                                onClick={(e) => e.stopPropagation()}
+                                            >
+                                                <span className='sr-only'>Open menu</span>
+                                                <MoreHorizontal className='size-4' />
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align='end' onClick={(e) => e.stopPropagation()}>
                                                 <DropdownMenuItem onClick={() => onBucketAction?.(bucket, 'open')}>

@@ -96,7 +96,7 @@ function AppLayout() {
                     </header>
 
                     <div className='flex flex-1 basis-full flex-col overflow-auto p-4'>
-                        <ScrollArea className='h-full'>
+                        <ScrollArea className='h-full px-3'>
                             <Outlet />
                         </ScrollArea>
                     </div>

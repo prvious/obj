@@ -295,9 +295,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     <SidebarMenu>
                         <SidebarMenuItem>
                             <DropdownMenu>
-                                <DropdownMenuTrigger
-                                    className='flex h-12 w-full items-center gap-2 overflow-hidden rounded-md border border-input px-2 text-left text-sm ring-sidebar-ring transition-[width,height,padding] outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground'
-                                >
+                                <DropdownMenuTrigger className='flex h-12 w-full items-center gap-2 overflow-hidden rounded-md border border-input px-2 text-left text-sm ring-sidebar-ring transition-[width,height,padding] outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground'>
                                     <div className='flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary/10'>
                                         {getProviderLogo(connection.provider) ? (
                                             <img

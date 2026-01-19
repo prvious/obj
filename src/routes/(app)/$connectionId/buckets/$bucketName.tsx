@@ -24,6 +24,7 @@ import {
     Eye,
     ImageIcon,
     FileCode,
+    FileText,
     History,
     Shield,
     Tags,
@@ -44,7 +45,9 @@ import { BulkUploadProgressDialog } from '@/components/bulk-upload-progress-dial
 import { CopyObjectsDialog } from '@/components/copy-objects-dialog';
 import { DeleteObjectsDialog } from '@/components/delete-objects-dialog';
 import { EditObjectMetadataDialog } from '@/components/edit-object-metadata-dialog';
+import { FilePreviewDialog, useFilePreview } from '@/components/file-preview-dialog';
 import { ImagePreviewDialog, hasImageExtension } from '@/components/image-preview-dialog';
+import { PdfPreviewDialog, hasPdfExtension } from '@/components/pdf-preview-dialog';
 import { ObjectAclDialog } from '@/components/object-acl-dialog';
 import { ObjectFilterPanel } from '@/components/object-filter-panel';
 import { ObjectTaggingDialog } from '@/components/object-tagging-dialog';
@@ -53,6 +56,7 @@ import { PresignedUrlDialog } from '@/components/presigned-url-dialog';
 import { RenameObjectDialog } from '@/components/rename-object-dialog';
 import { ChangeStorageClassDialog } from '@/components/change-storage-class-dialog';
 import { TextPreviewDialog, hasTextExtension } from '@/components/text-preview-dialog';
+import { DocumentPreviewDialog, hasDocumentExtension } from '@/components/document-preview-dialog';
 import { ViewObjectMetadataDialog } from '@/components/view-object-metadata-dialog';
 import { DownloadProgressDialog } from '@/components/download-progress-dialog';
 import { DropZoneOverlay } from '@/components/drop-zone-overlay';
@@ -222,7 +226,6 @@ function getDisplayName(key: string, prefix: string): string {
 
 function BucketViewPage() {
     const { connectionId, bucketName } = Route.useParams();
-    const { connection } = Route.useRouteContext();
     const { prefix = '' } = Route.useSearch();
     const navigate = useNavigate();
 
@@ -323,6 +326,17 @@ function BucketViewPage() {
     // Text preview dialog state
     const [textPreviewDialogOpen, setTextPreviewDialogOpen] = useState(false);
     const [objectToTextPreview, setObjectToTextPreview] = useState<BucketItem | null>(null);
+
+    // PDF preview dialog state
+    const [pdfPreviewDialogOpen, setPdfPreviewDialogOpen] = useState(false);
+    const [objectToPdfPreview, setObjectToPdfPreview] = useState<BucketItem | null>(null);
+
+    // Document preview dialog state
+    const [documentPreviewDialogOpen, setDocumentPreviewDialogOpen] = useState(false);
+    const [objectToDocumentPreview, setObjectToDocumentPreview] = useState<BucketItem | null>(null);
+
+    // Unified file preview dialog state (centralized preview system)
+    const { isOpen: filePreviewOpen, item: filePreviewItem, openPreview: handleUnifiedPreview, closePreview: closeFilePreview } = useFilePreview();
 
     // Presigned URL dialog state
     const [presignedUrlDialogOpen, setPresignedUrlDialogOpen] = useState(false);
@@ -914,11 +928,16 @@ function BucketViewPage() {
             shortcutsDialogOpen ||
             imagePreviewDialogOpen ||
             textPreviewDialogOpen ||
+            pdfPreviewDialogOpen ||
+            documentPreviewDialogOpen ||
+            filePreviewOpen ||
             presignedUrlDialogOpen ||
             versionsSheetOpen ||
             aclDialogOpen ||
             renameDialogOpen ||
-            storageClassDialogOpen,
+            storageClassDialogOpen ||
+            taggingDialogOpen ||
+            bulkTaggingDialogOpen,
         [
             deleteDialogOpen,
             copyDialogOpen,
@@ -937,11 +956,16 @@ function BucketViewPage() {
             shortcutsDialogOpen,
             imagePreviewDialogOpen,
             textPreviewDialogOpen,
+            pdfPreviewDialogOpen,
+            documentPreviewDialogOpen,
+            filePreviewOpen,
             presignedUrlDialogOpen,
             versionsSheetOpen,
             aclDialogOpen,
             renameDialogOpen,
             storageClassDialogOpen,
+            taggingDialogOpen,
+            bulkTaggingDialogOpen,
         ],
     );
 
@@ -1289,6 +1313,18 @@ function BucketViewPage() {
         setTextPreviewDialogOpen(true);
     }, []);
 
+    // Open PDF preview dialog for a PDF file
+    const handlePdfPreview = useCallback((item: BucketItem) => {
+        setObjectToPdfPreview(item);
+        setPdfPreviewDialogOpen(true);
+    }, []);
+
+    // Open document preview dialog for an Office document
+    const handleDocumentPreview = useCallback((item: BucketItem) => {
+        setObjectToDocumentPreview(item);
+        setDocumentPreviewDialogOpen(true);
+    }, []);
+
     // Open presigned URL dialog for a file
     const handleGetPresignedUrl = useCallback((item: BucketItem) => {
         setObjectForPresignedUrl(item);
@@ -1505,12 +1541,7 @@ function BucketViewPage() {
             <BucketBreadcrumb bucketName={bucketName} connectionId={connectionId} prefix={prefix} onNavigate={handleNavigate} />
 
             {/* Header */}
-            <div className='flex items-center justify-between'>
-                <div>
-                    <p className='text-sm text-muted-foreground'>
-                        Connection: {connection.name} • {connectionId}
-                    </p>
-                </div>
+            <div className='flex items-center justify-end'>
                 <div className='flex gap-2'>
                     <Button variant='outline' size='sm' onClick={handleRefresh} disabled={isLoading} data-testid='refresh-btn'>
                         <RefreshCw className={`size-4 ${isLoading ? 'animate-spin' : ''}`} />
@@ -1781,6 +1812,9 @@ function BucketViewPage() {
                                             onViewMetadata={handleViewMetadata}
                                             onPreview={handlePreview}
                                             onTextPreview={handleTextPreview}
+                                            onPdfPreview={handlePdfPreview}
+                                            onDocumentPreview={handleDocumentPreview}
+                                            onUnifiedPreview={handleUnifiedPreview}
                                             onGetPresignedUrl={handleGetPresignedUrl}
                                             onViewVersions={handleViewVersions}
                                             onManageAccess={handleManageAccess}
@@ -1823,14 +1857,14 @@ function BucketViewPage() {
                                                 <TableCell className='text-right'>
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger
-                                                            className='inline-flex h-8 w-8 items-center justify-center rounded-md p-0 text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50'
+                                                            className='inline-flex h-8 w-8 items-center justify-center rounded-md p-0 text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50'
                                                             onClick={(e) => e.stopPropagation()}
                                                             data-testid={`actions-btn-${item.displayName}`}
                                                         >
                                                             <span className='sr-only'>Open menu</span>
                                                             <MoreHorizontal className='size-4' />
                                                         </DropdownMenuTrigger>
-                                                        <DropdownMenuContent align='end' onClick={(e) => e.stopPropagation()}>
+                                                        <DropdownMenuContent align='end' className='min-w-48' onClick={(e) => e.stopPropagation()}>
                                                             {item.type === 'folder' ? (
                                                                 <>
                                                                     <DropdownMenuItem onClick={() => handleFolderClick(item.key)}>
@@ -1875,6 +1909,18 @@ function BucketViewPage() {
                                                                         <DropdownMenuItem onClick={() => handleTextPreview(item)}>
                                                                             <FileCode className='mr-2 size-4' />
                                                                             Preview Text
+                                                                        </DropdownMenuItem>
+                                                                    )}
+                                                                    {hasPdfExtension(item.displayName) && (
+                                                                        <DropdownMenuItem onClick={() => handlePdfPreview(item)}>
+                                                                            <FileText className='mr-2 size-4' />
+                                                                            Preview PDF
+                                                                        </DropdownMenuItem>
+                                                                    )}
+                                                                    {hasDocumentExtension(item.displayName) && (
+                                                                        <DropdownMenuItem onClick={() => handleDocumentPreview(item)}>
+                                                                            <FileText className='mr-2 size-4' />
+                                                                            Preview Document
                                                                         </DropdownMenuItem>
                                                                     )}
                                                                     <DropdownMenuSeparator />
@@ -2133,6 +2179,51 @@ function BucketViewPage() {
                     connectionId={connectionId}
                     objectKey={objectToTextPreview.key}
                     displayName={objectToTextPreview.displayName}
+                    onDownload={handleDownload}
+                />
+            )}
+
+            {/* PDF Preview Dialog */}
+            {objectToPdfPreview && (
+                <PdfPreviewDialog
+                    isOpen={pdfPreviewDialogOpen}
+                    onClose={() => {
+                        setPdfPreviewDialogOpen(false);
+                        setObjectToPdfPreview(null);
+                    }}
+                    bucketName={bucketName}
+                    connectionId={connectionId}
+                    objectKey={objectToPdfPreview.key}
+                    displayName={objectToPdfPreview.displayName}
+                    onDownload={handleDownload}
+                />
+            )}
+
+            {/* Document Preview Dialog */}
+            {objectToDocumentPreview && (
+                <DocumentPreviewDialog
+                    isOpen={documentPreviewDialogOpen}
+                    onClose={() => {
+                        setDocumentPreviewDialogOpen(false);
+                        setObjectToDocumentPreview(null);
+                    }}
+                    bucketName={bucketName}
+                    connectionId={connectionId}
+                    objectKey={objectToDocumentPreview.key}
+                    displayName={objectToDocumentPreview.displayName}
+                    onDownload={handleDownload}
+                />
+            )}
+
+            {/* Unified File Preview Dialog - Centralized preview system */}
+            {filePreviewItem && (
+                <FilePreviewDialog
+                    isOpen={filePreviewOpen}
+                    onClose={closeFilePreview}
+                    bucketName={bucketName}
+                    connectionId={connectionId}
+                    objectKey={filePreviewItem.key}
+                    displayName={filePreviewItem.displayName}
                     onDownload={handleDownload}
                 />
             )}

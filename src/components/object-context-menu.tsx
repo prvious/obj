@@ -24,6 +24,9 @@ import {
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuShortcut, ContextMenuTrigger } from '@/components/ui/context-menu';
 import { hasImageExtension } from '@/components/image-preview-dialog';
 import { hasTextExtension } from '@/components/text-preview-dialog';
+import { hasPdfExtension } from '@/components/pdf-preview-dialog';
+import { hasDocumentExtension } from '@/components/document-preview-dialog';
+import { canPreview, detectPreviewType, getPreviewTypeLabel } from '@/lib/file-types';
 
 type TriggerProps = HTMLAttributes<HTMLElement> & { ref?: Ref<HTMLElement> };
 
@@ -88,6 +91,12 @@ interface ObjectContextMenuProps {
     onPreview?: (item: BucketItem) => void;
     /** Callback when text preview is clicked (for text files only) */
     onTextPreview?: (item: BucketItem) => void;
+    /** Callback when PDF preview is clicked (for PDF files only) */
+    onPdfPreview?: (item: BucketItem) => void;
+    /** Callback when document preview is clicked (for Office documents only) */
+    onDocumentPreview?: (item: BucketItem) => void;
+    /** Unified preview callback - opens centralized file preview dialog */
+    onUnifiedPreview?: (item: BucketItem) => void;
     /** Callback when get presigned URL is clicked (for files only) */
     onGetPresignedUrl?: (item: BucketItem) => void;
     /** Callback when view versions is clicked (for files only) */
@@ -125,6 +134,9 @@ export function ObjectContextMenu({
     onViewMetadata,
     onPreview,
     onTextPreview,
+    onPdfPreview,
+    onDocumentPreview,
+    onUnifiedPreview,
     onGetPresignedUrl,
     onViewVersions,
     onManageAccess,
@@ -260,6 +272,27 @@ export function ObjectContextMenu({
         }
     };
 
+    // Handle PDF preview
+    const handlePdfPreview = () => {
+        if (onPdfPreview) {
+            onPdfPreview(item);
+        }
+    };
+
+    // Handle document preview
+    const handleDocumentPreview = () => {
+        if (onDocumentPreview) {
+            onDocumentPreview(item);
+        }
+    };
+
+    // Handle unified preview (centralized file preview system)
+    const handleUnifiedPreview = () => {
+        if (onUnifiedPreview) {
+            onUnifiedPreview(item);
+        }
+    };
+
     // Handle get presigned URL
     const handleGetPresignedUrl = () => {
         if (onGetPresignedUrl) {
@@ -302,6 +335,18 @@ export function ObjectContextMenu({
 
     // Check if file is a text file based on extension
     const isTextFile = item.type === 'file' && hasTextExtension(item.displayName);
+
+    // Check if file is a PDF file based on extension
+    const isPdfFile = item.type === 'file' && hasPdfExtension(item.displayName);
+
+    // Check if file is an Office document based on extension
+    const isDocumentFile = item.type === 'file' && hasDocumentExtension(item.displayName);
+
+    // Check if file can be previewed (any supported type)
+    const isPreviewable = item.type === 'file' && canPreview(item.displayName);
+
+    // Get preview type label for unified preview
+    const previewTypeLabel = item.type === 'file' ? getPreviewTypeLabel(detectPreviewType(item.displayName)) : 'File';
 
     // When context menu opens on an unselected item, we might want to select it
     const handleOpenChange = (open: boolean) => {
@@ -368,8 +413,17 @@ export function ObjectContextMenu({
                     {!actingOnMultiple && <ContextMenuShortcut>{modKey}+D</ContextMenuShortcut>}
                 </ContextMenuItem>
 
+                {/* Unified Preview - works for all file types */}
+                {!actingOnMultiple && onUnifiedPreview && (
+                    <ContextMenuItem onClick={handleUnifiedPreview} data-testid='ctx-unified-preview'>
+                        <Eye className='mr-2 size-4' />
+                        {isPreviewable ? `Preview ${previewTypeLabel}` : 'View File Info'}
+                    </ContextMenuItem>
+                )}
+
+                {/* Legacy type-specific preview options - only shown when unified preview is not available */}
                 {/* Preview - only for single image files */}
-                {!actingOnMultiple && isImageFile && onPreview && (
+                {!actingOnMultiple && isImageFile && onPreview && !onUnifiedPreview && (
                     <ContextMenuItem onClick={handlePreview} data-testid='ctx-preview'>
                         <ImageIcon className='mr-2 size-4' />
                         Preview Image
@@ -377,10 +431,26 @@ export function ObjectContextMenu({
                 )}
 
                 {/* Text Preview - only for single text files */}
-                {!actingOnMultiple && isTextFile && onTextPreview && (
+                {!actingOnMultiple && isTextFile && onTextPreview && !onUnifiedPreview && (
                     <ContextMenuItem onClick={handleTextPreview} data-testid='ctx-text-preview'>
                         <FileCode className='mr-2 size-4' />
                         Preview Text
+                    </ContextMenuItem>
+                )}
+
+                {/* PDF Preview - only for single PDF files */}
+                {!actingOnMultiple && isPdfFile && onPdfPreview && !onUnifiedPreview && (
+                    <ContextMenuItem onClick={handlePdfPreview} data-testid='ctx-pdf-preview'>
+                        <FileText className='mr-2 size-4' />
+                        Preview PDF
+                    </ContextMenuItem>
+                )}
+
+                {/* Document Preview - only for single Office documents */}
+                {!actingOnMultiple && isDocumentFile && onDocumentPreview && !onUnifiedPreview && (
+                    <ContextMenuItem onClick={handleDocumentPreview} data-testid='ctx-document-preview'>
+                        <FileText className='mr-2 size-4' />
+                        Preview Document
                     </ContextMenuItem>
                 )}
 

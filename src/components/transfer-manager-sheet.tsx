@@ -402,11 +402,9 @@ export function TransferManagerSheet({ isOpen, onOpenChange }: TransferManagerSh
                             </Button>
                         )}
                         <DropdownMenu>
-                            <DropdownMenuTrigger>
-                                <Button variant='outline' size='sm'>
-                                    <Trash2 className='mr-1 size-3' />
-                                    Clear
-                                </Button>
+                            <DropdownMenuTrigger className='inline-flex h-8 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-input bg-background px-3 text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50'>
+                                <Trash2 className='mr-1 size-3' />
+                                Clear
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align='end'>
                                 <DropdownMenuItem onClick={handleClearCompleted} disabled={!hasCompletedTransfers}>
