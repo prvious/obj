@@ -6,12 +6,9 @@ import {
     Upload,
     FolderPlus,
     Download,
-    RefreshCw,
     Trash2,
     X,
-    FolderUp,
     Search,
-    Keyboard,
     ArrowUp,
     ArrowDown,
     MoreHorizontal,
@@ -50,6 +47,8 @@ import { ImagePreviewDialog, hasImageExtension } from '@/components/image-previe
 import { PdfPreviewDialog, hasPdfExtension } from '@/components/pdf-preview-dialog';
 import { ObjectAclDialog } from '@/components/object-acl-dialog';
 import { ObjectFilterPanel } from '@/components/object-filter-panel';
+import { ToolbarLeftGroup } from '@/components/toolbar-left-group';
+import { ToolbarRightGroup } from '@/components/toolbar-right-group';
 import { ObjectTaggingDialog } from '@/components/object-tagging-dialog';
 import { ObjectVersionsSheet } from '@/components/object-versions-sheet';
 import { PresignedUrlDialog } from '@/components/presigned-url-dialog';
@@ -70,10 +69,11 @@ import { PaginationControls, PAGE_SIZE_OPTIONS, type PageSize } from '@/componen
 import { UploadProgressDialog } from '@/components/upload-progress-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { useKeyboardShortcuts, getModKey, type KeyboardShortcut } from '@/hooks';
+import { useKeyboardShortcuts, type KeyboardShortcut } from '@/hooks';
+import { useTotalObjectCount } from '@/hooks/queries/use-bucket-size';
+import { usePageJump } from '@/hooks/use-page-jump';
 import { validateConnection } from '@/lib/route-guards';
 import { saveNavigationState, saveBucketViewPreferences, getBucketViewPreferences, type NavigationState, type BucketSortState } from '@/lib/store';
 import { downloadObject, downloadObjectsBulk, downloadFolder } from '@/types/download';
@@ -262,7 +262,7 @@ function BucketViewPage() {
 
     // Selection state
     const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
-    const [lastSelectedIndex, setLastSelectedIndex] = useState<number | null>(null);
+    const [_lastSelectedIndex, setLastSelectedIndex] = useState<number | null>(null);
 
     // Delete dialog state
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -296,8 +296,6 @@ function BucketViewPage() {
 
     // Search filter state
     const [searchFilter, setSearchFilter] = useState('');
-    const [isSearchVisible, setIsSearchVisible] = useState(false);
-    const searchInputRef = useRef<HTMLInputElement>(null);
 
     // Sort state - persisted to localStorage and Tauri store per bucket
     const [sortState, setSortState] = useState<SortState>(loadSortPreference);
@@ -364,6 +362,28 @@ function BucketViewPage() {
     // Change storage class dialog state
     const [storageClassDialogOpen, setStorageClassDialogOpen] = useState(false);
     const [objectForStorageClass, setObjectForStorageClass] = useState<BucketItem | null>(null);
+
+    // Fetch total object count for pagination display
+    const { objectCount: totalObjectCount } = useTotalObjectCount(connectionId, bucketName, {
+        prefix: prefix || undefined,
+    });
+
+    // Page jump hook for direct page navigation
+    const { jumpToPage, state: pageJumpState } = usePageJump({
+        bucketName,
+        connectionId,
+        prefix: prefix || undefined,
+        delimiter: '/',
+        pageSize,
+        currentPage,
+        continuationTokens,
+        onTokensUpdate: setContinuationTokens,
+        onPageChange: setCurrentPage,
+        onJumpComplete: (nextToken, hasMore) => {
+            setNextContinuationToken(nextToken);
+            setIsTruncated(hasMore);
+        },
+    });
 
     // Fetch objects with pagination support
     const fetchObjects = useCallback(
@@ -1040,18 +1060,6 @@ function BucketViewPage() {
                 description: 'Download selected',
                 enabled: !isAnyDialogOpen && selectedKeys.size > 0,
             },
-            // Ctrl/Cmd+F - Focus search
-            {
-                key: 'f',
-                modKey: true,
-                handler: () => {
-                    setIsSearchVisible(true);
-                    // Focus the search input after render
-                    setTimeout(() => searchInputRef.current?.focus(), 0);
-                },
-                description: 'Search/filter',
-                enabled: !isAnyDialogOpen,
-            },
             // Ctrl/Cmd+Shift+N - New folder
             {
                 key: 'n',
@@ -1068,20 +1076,17 @@ function BucketViewPage() {
                 description: 'Show shortcuts',
                 enabled: !isAnyDialogOpen,
             },
-            // Escape - Clear selection or close search
+            // Escape - Clear selection (search is handled by ToolbarLeftGroup)
             {
                 key: 'escape',
                 handler: () => {
-                    if (isSearchVisible) {
-                        setIsSearchVisible(false);
-                        setSearchFilter('');
-                    } else if (selectedKeys.size > 0) {
+                    if (selectedKeys.size > 0) {
                         setSelectedKeys(new Set());
                         setLastSelectedIndex(null);
                     }
                 },
                 description: 'Clear selection',
-                enabled: !isAnyDialogOpen,
+                enabled: !isAnyDialogOpen && selectedKeys.size > 0,
             },
             // Ctrl/Cmd+A - Select all
             {
@@ -1097,7 +1102,7 @@ function BucketViewPage() {
                 enabled: !isAnyDialogOpen,
             },
         ],
-        [continuationTokens, currentPage, fetchObjects, selectedKeys, fileItems, handleUpload, isAnyDialogOpen, isSearchVisible],
+        [continuationTokens, currentPage, fetchObjects, selectedKeys, fileItems, handleUpload, isAnyDialogOpen],
     );
 
     // Register keyboard shortcuts
@@ -1140,48 +1145,6 @@ function BucketViewPage() {
             setLastSelectedIndex(fileItems.length - 1);
         }
     }, [allFilesSelected, fileItems]);
-
-    // Handle row click with modifier keys (shift for range, ctrl/cmd for toggle)
-    const handleRowClick = useCallback(
-        (item: BucketItem, index: number, event: React.MouseEvent) => {
-            // Only handle file rows, not folders
-            if (item.type !== 'file') return;
-
-            const isShiftKey = event.shiftKey;
-            const isCtrlOrCmd = event.ctrlKey || event.metaKey;
-
-            if (isShiftKey && lastSelectedIndex !== null) {
-                // Shift-click: select range from last selected to current
-                const start = Math.min(lastSelectedIndex, index);
-                const end = Math.max(lastSelectedIndex, index);
-                const keysInRange = fileItems.slice(start, end + 1).map((f) => f.key);
-
-                setSelectedKeys((prev) => {
-                    const newSet = new Set(prev);
-                    keysInRange.forEach((key) => newSet.add(key));
-                    return newSet;
-                });
-                // Don't update lastSelectedIndex on shift-click to allow extending the range
-            } else if (isCtrlOrCmd) {
-                // Ctrl/Cmd-click: toggle individual selection
-                setLastSelectedIndex(index);
-                setSelectedKeys((prev) => {
-                    const newSet = new Set(prev);
-                    if (newSet.has(item.key)) {
-                        newSet.delete(item.key);
-                    } else {
-                        newSet.add(item.key);
-                    }
-                    return newSet;
-                });
-            } else {
-                // Regular click: select only this item (clear others)
-                setLastSelectedIndex(index);
-                setSelectedKeys(new Set([item.key]));
-            }
-        },
-        [fileItems, lastSelectedIndex],
-    );
 
     // Clear selection (for use with Escape key or clear button)
     const handleClearSelection = useCallback(() => {
@@ -1560,97 +1523,39 @@ function BucketViewPage() {
             {/* Breadcrumb Navigation */}
             <BucketBreadcrumb bucketName={bucketName} connectionId={connectionId} prefix={prefix} onNavigate={handleNavigate} />
 
-            {/* Header */}
-            <div className='flex items-center justify-end'>
-                <div className='flex gap-2'>
-                    <Button variant='outline' size='sm' onClick={handleRefresh} disabled={isLoading} data-testid='refresh-btn'>
-                        <RefreshCw className={`size-4 ${isLoading ? 'animate-spin' : ''}`} />
-                        Refresh
-                    </Button>
-                    <Button variant='outline' size='sm' onClick={handleUpload} data-testid='upload-btn'>
-                        <Upload className='size-4' />
-                        Upload
-                    </Button>
-                    <Button variant='outline' size='sm' onClick={handleFolderUploadClick} data-testid='upload-folder-btn'>
-                        <FolderUp className='size-4' />
-                        Upload Folder
-                    </Button>
-                    <Button variant='outline' size='sm' onClick={handleNewFolderClick} data-testid='create-folder-btn'>
-                        <FolderPlus className='size-4' />
-                        Create Folder
-                    </Button>
-                    <Button variant='ghost' size='sm' onClick={() => setShortcutsDialogOpen(true)} title='Keyboard shortcuts (?)' data-testid='shortcuts-btn'>
-                        <Keyboard className='size-4' />
-                    </Button>
-                </div>
+            {/* Table Actions Toolbar */}
+            <div className='flex items-center justify-between' data-testid='table-actions-toolbar'>
+                <ToolbarLeftGroup
+                    isLoading={isLoading}
+                    onRefresh={handleRefresh}
+                    searchValue={searchFilter}
+                    onSearchChange={setSearchFilter}
+                    searchPlaceholder='Filter by name prefix...'
+                    filterPanel={
+                        items.length > 0 ? (
+                            <>
+                                <ObjectFilterPanel
+                                    filterConfig={advancedFilterConfig}
+                                    onFilterChange={setAdvancedFilterConfig}
+                                    matchingCount={filteredItems.filter((i) => i.type === 'file').length}
+                                    totalCount={items.filter((i) => i.type === 'file').length}
+                                />
+                                {hasActiveFilters(advancedFilterConfig) && (
+                                    <span className='text-xs text-muted-foreground'>
+                                        {filteredItems.length} of {items.length} items shown
+                                    </span>
+                                )}
+                            </>
+                        ) : undefined
+                    }
+                />
+                <ToolbarRightGroup
+                    onUploadFiles={handleUpload}
+                    onUploadFolder={handleFolderUploadClick}
+                    onCreateFolder={handleNewFolderClick}
+                    onShowShortcuts={() => setShortcutsDialogOpen(true)}
+                />
             </div>
-
-            {/* Search Filter Bar */}
-            {isSearchVisible && (
-                <div className='flex items-center gap-2' data-testid='search-bar'>
-                    <div className='relative max-w-sm flex-1'>
-                        <Search className='absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground' />
-                        <Input
-                            ref={searchInputRef}
-                            type='text'
-                            placeholder='Filter by name prefix...'
-                            value={searchFilter}
-                            onChange={(e) => setSearchFilter(e.target.value)}
-                            className='pl-8'
-                            data-testid='search-input'
-                        />
-                    </div>
-                    <Button
-                        variant='ghost'
-                        size='sm'
-                        onClick={() => {
-                            setIsSearchVisible(false);
-                            setSearchFilter('');
-                        }}
-                        data-testid='close-search-btn'
-                    >
-                        <X className='size-4' />
-                    </Button>
-                    {searchFilter && (
-                        <span className='text-xs text-muted-foreground'>
-                            {filteredItems.length} of {items.length} items
-                        </span>
-                    )}
-                </div>
-            )}
-
-            {/* Filter Bar - Advanced filters and quick search hint */}
-            {items.length > 0 && (
-                <div className='flex items-center justify-between'>
-                    <div className='flex items-center gap-2'>
-                        <ObjectFilterPanel
-                            filterConfig={advancedFilterConfig}
-                            onFilterChange={setAdvancedFilterConfig}
-                            matchingCount={filteredItems.filter((i) => i.type === 'file').length}
-                            totalCount={items.filter((i) => i.type === 'file').length}
-                        />
-                        {hasActiveFilters(advancedFilterConfig) && (
-                            <span className='text-xs text-muted-foreground'>
-                                {filteredItems.length} of {items.length} items shown
-                            </span>
-                        )}
-                    </div>
-                    {!isSearchVisible && (
-                        <button
-                            onClick={() => {
-                                setIsSearchVisible(true);
-                                setTimeout(() => searchInputRef.current?.focus(), 0);
-                            }}
-                            className='flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground'
-                            data-testid='search-hint'
-                        >
-                            <Search className='size-3' />
-                            <span>Search</span>
-                            <kbd className='rounded border border-border bg-muted px-1 py-0.5 font-mono text-[10px]'>{getModKey()}+F</kbd>
-                        </button>
-                    )}
-                </div>
-            )}
 
             {/* Bulk Action Toolbar - shown when items are selected */}
             {selectedKeys.size > 0 && (
@@ -1713,6 +1618,20 @@ function BucketViewPage() {
             {/* Object List */}
             {!isLoading && !error && (
                 <div className='flex-1 rounded-md border bg-card'>
+                    {/* Pagination Controls */}
+                    <PaginationControls
+                        currentPage={currentPage}
+                        pageSize={pageSize}
+                        currentPageItemCount={items.length}
+                        hasNextPage={isTruncated}
+                        hasPreviousPage={currentPage > 1}
+                        totalItems={totalObjectCount}
+                        isLoading={isLoading || pageJumpState.isJumping}
+                        onPreviousPage={handlePreviousPage}
+                        onNextPage={handleNextPage}
+                        onPageSizeChange={handlePageSizeChange}
+                        onPageChange={jumpToPage}
+                    />
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -1808,8 +1727,6 @@ function BucketViewPage() {
                                 </TableRow>
                             ) : (
                                 sortedItems.map((item) => {
-                                    // Get the index in fileItems array for shift-click selection
-                                    const fileIndex = item.type === 'file' ? fileItems.findIndex((f) => f.key === item.key) : -1;
                                     const isSelected = selectedKeys.has(item.key);
                                     return (
                                         <ObjectContextMenu
@@ -1844,8 +1761,16 @@ function BucketViewPage() {
                                             onChangeStorageClass={handleChangeStorageClass}
                                         >
                                             <TableRow
-                                                className={`${item.type === 'folder' ? 'cursor-pointer' : 'cursor-pointer select-none'} ${isSelected ? 'bg-primary/10' : ''}`}
-                                                onClick={item.type === 'folder' ? () => handleFolderClick(item.key) : (e) => handleRowClick(item, fileIndex, e)}
+                                                className={`${item.type === 'folder' ? 'cursor-pointer' : 'cursor-default select-none'} ${isSelected ? 'bg-primary/10' : ''}`}
+                                                onClick={item.type === 'folder' ? () => handleFolderClick(item.key) : undefined}
+                                                onDoubleClick={
+                                                    item.type === 'file'
+                                                        ? (e) => {
+                                                              e.stopPropagation();
+                                                              handleUnifiedPreview(item);
+                                                          }
+                                                        : undefined
+                                                }
                                                 data-testid={
                                                     item.type === 'folder' ? `folder-${item.displayName.replace('/', '')}` : `file-${item.displayName}`
                                                 }
@@ -2007,18 +1932,19 @@ function BucketViewPage() {
                             )}
                         </TableBody>
                     </Table>
-
-                    {/* Pagination Controls */}
+                    {/* Bottom Pagination Controls */}
                     <PaginationControls
                         currentPage={currentPage}
                         pageSize={pageSize}
                         currentPageItemCount={items.length}
                         hasNextPage={isTruncated}
                         hasPreviousPage={currentPage > 1}
-                        isLoading={isLoading}
+                        totalItems={totalObjectCount}
+                        isLoading={isLoading || pageJumpState.isJumping}
                         onPreviousPage={handlePreviousPage}
                         onNextPage={handleNextPage}
                         onPageSizeChange={handlePageSizeChange}
+                        onPageChange={jumpToPage}
                     />
                 </div>
             )}

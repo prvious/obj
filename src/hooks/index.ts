@@ -25,3 +25,5 @@ export {
     type UseBucketPreferencesOptions,
     type UseBucketPreferencesReturn,
 } from './use-navigation-state';
+
+export { usePageJump, type UsePageJumpOptions, type UsePageJumpReturn } from './use-page-jump';
