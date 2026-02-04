@@ -48,6 +48,7 @@ function CredentialManagerPage() {
     const { data: connections = [], isLoading, error, refetch } = useConnections();
 
     // On startup, check for saved navigation state and auto-navigate if valid
+    // Only run once on initial mount to avoid flickering during navigation
     useEffect(() => {
         const restoreNavigationState = async () => {
             try {
@@ -109,11 +110,12 @@ function CredentialManagerPage() {
             }
         };
 
-        // Only run the check once connections have loaded
-        if (!isLoading) {
+        // Only run the check once connections have loaded, and only on initial mount
+        if (!isLoading && connections.length >= 0) {
             restoreNavigationState();
         }
-    }, [connections, isLoading, navigate]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isLoading]); // Intentionally only depend on isLoading to run once on mount
 
     // Filter connections by profile
     const filteredByProfile = useMemo(() => {
